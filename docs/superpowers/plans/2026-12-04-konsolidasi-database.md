@@ -735,7 +735,6 @@ git commit -m "feat: seed clean master data and admin account"
 ### Task 5: Model dan Factory
 
 **Files:**
-- Modify: `app/Models/Kamar.php`
 - Modify: `app/Models/Pemesanan.php`
 - Modify: `app/Models/Penghuni.php`
 - Modify: `app/Models/Pembayaran.php`
