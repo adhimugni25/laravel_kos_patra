@@ -1,0 +1,166 @@
+@extends('layouts.admin')
+@section('title', 'Data Kamar')
+
+@section('content')
+@php
+$denah = [];
+foreach ($data_kamar as $k) {
+    $denah[$k->nama_gedung ?: 'Tanpa Gedung'][$k->lantai][] = $k;
+}
+@endphp
+
+<div class="max-w-7xl mx-auto">
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Manajemen Kamar</h1>
+            <p class="text-sm text-gray-500 mt-1">Pantau ketersediaan dan kelola data kamar kos.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="relative">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
+                <input type="text" id="searchInput" onkeyup="filterKamar()" placeholder="Cari Kode Kamar..."
+                    class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm w-full sm:w-64">
+            </div>
+            <a href="{{ url('admin/kamar/tambah') }}"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-1 shrink-0">
+                <span class="material-symbols-outlined text-[18px]">add</span> Tambah Kamar
+            </a>
+        </div>
+    </div>
+
+    <!-- Legenda Warna -->
+    <div class="flex flex-wrap gap-4 mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-100 text-xs font-semibold text-gray-600">
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full border border-gray-300 bg-white"></span> Kosong (Tersedia)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Dihuni Laki-laki</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-pink-500"></span> Dihuni Perempuan</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500"></span> Maintenance</div>
+    </div>
+
+    <!-- Denah Kamar per Gedung -->
+    <div class="mb-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        @foreach ($denah as $nama_gedung => $lantai_data)
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+            <h3 class="font-bold text-gray-700 mb-4 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-600">apartment</span>
+                {{ $nama_gedung }}
+            </h3>
+            <div class="space-y-4">
+                @foreach ($lantai_data as $lantai => $kamars)
+                @php
+                    usort($kamars, function($a, $b) {
+                        $partsA = explode('-', $a->kode_kamar);
+                        $partsB = explode('-', $b->kode_kamar);
+                        return (int)end($partsA) - (int)end($partsB);
+                    });
+                @endphp
+                <div class="flex gap-4 items-start">
+                    <div class="w-12 shrink-0 pt-1">
+                        <span class="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded uppercase">Lt. {{ $lantai }}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($kamars as $k)
+                        @php
+                            $status = strtolower($k->status);
+                            $gndr = strtolower($k->gender_penghuni ?: $k->gender_gedung ?: 'l');
+                            $is_female = in_array($gndr, ['p', 'perempuan']);
+                            $parts = explode('-', $k->kode_kamar);
+                            $nomor_tampil = end($parts);
+                            $colorClass = 'border-gray-200 bg-white text-gray-600';
+                            if ($status === 'maintenance' || $status === 'perbaikan') {
+                                $colorClass = 'border-red-200 bg-red-50 text-red-500';
+                            } elseif ($status === 'dipesan') {
+                                $colorClass = 'border-amber-200 bg-amber-50 text-amber-600';
+                            } elseif ($status !== 'tersedia') {
+                                $colorClass = $is_female ? 'border-pink-200 bg-pink-50 text-pink-600' : 'border-blue-200 bg-blue-50 text-blue-600';
+                            }
+                        @endphp
+                        <div class="w-10 h-8 flex items-center justify-center border rounded-lg text-xs font-bold transition-all cursor-help {{ $colorClass }} kamar-grid-item"
+                             data-kode="{{ strtolower($k->kode_kamar) }}"
+                             title="{{ $k->kode_kamar }}: {{ ucfirst($status) }}">
+                            {{ $nomor_tampil }}
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    <!-- Tabel Daftar Kamar -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="font-bold text-gray-800 flex items-center gap-2">
+                <span class="material-symbols-outlined text-gray-400">table_rows</span> Daftar Lengkap Kamar
+            </h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left" id="kamarTable">
+                <thead class="bg-gray-50/50 border-b border-gray-100 text-gray-500 uppercase text-xs tracking-wider">
+                    <tr>
+                        <th class="p-4 font-semibold">Kode Kamar</th>
+                        <th class="p-4 font-semibold">Gedung & Lantai</th>
+                        <th class="p-4 font-semibold">Status Visual</th>
+                        <th class="p-4 font-semibold">Harga Sewa</th>
+                        <th class="p-4 font-semibold text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 text-sm">
+                    @foreach ($data_kamar as $k)
+                    @php
+                        $status = strtolower($k->status);
+                        $gndr = strtolower($k->gender_penghuni ?: $k->gender_gedung ?: 'l');
+                        $is_f = in_array($gndr, ['p', 'perempuan']);
+                    @endphp
+                    <tr class="kamar-row hover:bg-gray-50/50 transition" data-kode="{{ strtolower($k->kode_kamar) }}">
+                        <td class="p-4 font-bold text-gray-800">{{ $k->kode_kamar }}</td>
+                        <td class="p-4 text-gray-600">Gedung {{ $k->nama_gedung ?: '-' }} (Lt. {{ $k->lantai }})</td>
+                        <td class="p-4">
+                            @if ($status === 'tersedia')
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-gray-600 border border-gray-300 shadow-sm"><span class="w-2 h-2 rounded-full bg-green-500"></span> Tersedia</span>
+                            @elseif ($status === 'maintenance' || $status === 'perbaikan')
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200"><span class="w-2 h-2 rounded-full bg-red-500"></span> Maintenance</span>
+                            @else
+                                @php $badgeClass = $is_f ? 'bg-pink-50 text-pink-700 border-pink-200' : 'bg-blue-50 text-blue-700 border-blue-200'; $dotClass = $is_f ? 'bg-pink-500' : 'bg-blue-500'; @endphp
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border {{ $badgeClass }}"><span class="w-2 h-2 rounded-full {{ $dotClass }}"></span> {{ ucfirst($status) }}</span>
+                            @endif
+                        </td>
+                        <td class="p-4 font-medium text-gray-700">Rp {{ number_format($k->harga_sewa, 0, ',', '.') }}</td>
+                        <td class="p-4 text-center">
+                            <div class="flex items-center justify-center gap-3">
+                                <a href="{{ url('admin/kamar/'.$k->id_kamar.'/edit') }}" class="text-gray-400 hover:text-blue-600 transition" title="Edit Data">
+                                    <span class="material-symbols-outlined text-[20px]">edit_square</span>
+                                </a>
+                                <form method="POST" action="{{ url('admin/kamar/'.$k->id_kamar.'/hapus') }}" onsubmit="return confirm('Yakin ingin menghapus kamar {{ $k->kode_kamar }}?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-gray-400 hover:text-red-600 transition" title="Hapus Data">
+                                        <span class="material-symbols-outlined text-[20px]">delete</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+@endsection
+
+@section('scripts')
+<script>
+    function filterKamar() {
+        let input = document.getElementById('searchInput').value.toLowerCase();
+        document.querySelectorAll('.kamar-grid-item').forEach(item => {
+            item.style.display = item.getAttribute('data-kode').includes(input) ? 'flex' : 'none';
+        });
+        document.querySelectorAll('.kamar-row').forEach(row => {
+            row.style.display = row.getAttribute('data-kode').includes(input) ? 'table-row' : 'none';
+        });
+    }
+</script>
+@endsection

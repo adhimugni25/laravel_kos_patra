@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html class="light" lang="id">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>@yield('title', 'Dashboard | Kosan Patra')</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <link rel="stylesheet" href="{{ asset('Assets/CSS/dashboard.css') }}">
+    <!-- We will need to adjust the path or create this file if it was loaded directly from the old directory, but since we copied Assets it's fine -->
+    <script src="{{ asset('Assets/JS/dashboard.js') }}"></script>
+
+    @stack('styles')
+    
+    <style>
+        /* Animasi transisi halus saat konten berganti */
+        .content-fade { animation: contentFadeIn 0.3s ease-in-out forwards; }
+        @keyframes contentFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-background font-body-md text-on-surface flex flex-col min-h-screen">
+
+    <header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gutter h-16 bg-surface dark:bg-on-background shadow-[0px_4px_20px_rgba(26,115,232,0.08)] dark:shadow-none">
+        <div class="flex items-center gap-md">
+            <span class="font-h3 text-h3 font-bold text-primary dark:text-primary-fixed">Kosan Patra</span>
+            <nav class="hidden md:flex items-center gap-md ml-lg">
+                <a class="font-label-md text-label-md pb-1 border-b-2 transition-colors {{ request()->is('/') || request()->is('dashboard') ? 'text-primary dark:text-primary-fixed border-primary' : 'text-on-surface-variant dark:text-outline-variant border-transparent hover:text-primary' }}" 
+                   href="{{ url('/') }}">Beranda</a>
+                <a class="font-label-md text-label-md pb-1 border-b-2 transition-colors {{ request()->is('pilihan-kamar') || request()->is('detail-kamar/*') ? 'text-primary dark:text-primary-fixed border-primary' : 'text-on-surface-variant dark:text-outline-variant border-transparent hover:text-primary' }}" 
+                  href="{{ Auth::check() ? url('pilihan-kamar') : url('login?redirect_to=pilihan_kamar') }}">Pilihan Kamar</a>
+                <a class="font-label-md text-label-md pb-1 border-b-2 transition-colors {{ request()->is('bantuan') ? 'text-primary dark:text-primary-fixed border-primary' : 'text-on-surface-variant dark:text-outline-variant border-transparent hover:text-primary' }}" href="{{ url('bantuan') }}">Bantuan</a>
+            </nav>
+        </div>
+        
+        <div class="flex items-center gap-md">
+            <div class="flex items-center gap-sm relative">
+                <a href="{{ Auth::check() ? url('pilihan-kamar') : url('login?redirect_to=pilihan_kamar') }}" 
+                   class="bg-primary text-white px-md py-2 rounded-lg font-label-md hover:bg-primary/90 transition-all scale-95 hidden md:block">
+                   Pesan Sekarang
+                </a>
+                
+                @guest
+                    <a href="{{ url('login') }}" class="text-primary font-label-md hover:bg-primary/10 px-md py-2 rounded-lg transition-all border border-primary scale-95 flex items-center gap-2 bg-surface">
+                        <span class="material-symbols-outlined text-[18px]">login</span> Masuk / Daftar
+                    </a>
+                @else
+                    <button id="profileBtn" class="focus:outline-none ml-2 scale-95 transition-transform">
+                        <img src="{{ Auth::user()->foto_profil ?: 'https://ui-avatars.com/api/?name='.urlencode(Auth::user()->nama_lengkap ?: Auth::user()->username).'&background=0062cc&color=fff&size=80' }}" 
+                             alt="Profile" 
+                             class="w-10 h-10 rounded-full border-2 border-outline-variant/30 hover:border-primary object-cover shadow-sm"
+                             onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->nama_lengkap ?: Auth::user()->username) }}&background=0062cc&color=fff&size=80'">
+                    </button>
+
+                    <div id="profileDropdown" class="hidden absolute top-14 right-0 w-80 bg-surface-container-lowest shadow-[0px_12px_32px_rgba(0,0,0,0.15)] rounded-xl border border-outline-variant/30 p-4 z-50 transition-all origin-top-right">
+                        
+                        <div class="flex items-center gap-3 border-b border-outline-variant/30 pb-3 mb-3">
+                           <img src="{{ Auth::user()->foto_profil ?: 'https://ui-avatars.com/api/?name='.urlencode(Auth::user()->nama_lengkap ?: Auth::user()->username).'&background=0062cc&color=fff&size=80' }}" 
+                                alt="Profile" 
+                                class="w-12 h-12 rounded-full border-2 border-primary object-cover shadow-sm"
+                                onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->nama_lengkap ?: Auth::user()->username) }}&background=0062cc&color=fff&size=80'">
+                            <div class="overflow-hidden">
+                                <h4 class="font-label-md font-bold text-on-surface truncate">{{ Auth::user()->nama_lengkap ?: Auth::user()->username }}</h4>
+                                <p class="text-caption text-on-surface-variant truncate">{{ Auth::user()->email }}</p>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 px-1">
+                            @php $isDataComplete = !empty(Auth::user()->no_hp) && !empty(Auth::user()->nik) && !empty(Auth::user()->alamat_asal); @endphp
+                            <div class="flex items-center justify-between mb-1">
+                                <h5 class="text-[10px] uppercase tracking-wider font-bold text-on-surface-variant">Kelengkapan Berkas</h5>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold {{ $isDataComplete ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800 animate-pulse' }}">
+                                    {{ $isDataComplete ? 'Lengkap' : 'Belum Lengkap' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 text-sm">
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-outline-variant tracking-wider mb-1 px-2">Pengaturan Akun</p>
+                                <div class="space-y-0.5">
+                                    <a href="{{ url('profil') }}" class="flex items-center gap-3 px-2 py-2 rounded-lg text-on-surface hover:bg-primary/10 hover:text-primary transition-all">
+                                        <span class="material-symbols-outlined text-[20px]">person</span>
+                                        <span class="font-medium">Informasi Pribadi</span>
+                                    </a>
+                                    <a href="{{ url('verifikasi-identitas') }}" class="flex items-center gap-3 px-2 py-2 rounded-lg text-on-surface hover:bg-primary/10 hover:text-primary transition-all">
+                                        <span class="material-symbols-outlined text-[20px]">settings</span>
+                                        <span class="font-medium">Pengaturan Akun</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-outline-variant tracking-wider mb-1 px-2">Aktivitas Hunian</p>
+                                <div class="space-y-0.5">
+                                    <a href="{{ url('status-sewa') }}" class="flex items-center gap-3 px-2 py-2 rounded-lg text-on-surface hover:bg-primary/10 hover:text-primary transition-all">
+                                        <span class="material-symbols-outlined text-[20px]">history_toggle_off</span>
+                                        <span class="font-medium">Riwayat & Status Sewa</span>
+                                    </a>
+                                    <a href="{{ url('tagihan') }}" class="flex items-center gap-3 px-2 py-2 rounded-lg text-on-surface hover:bg-primary/10 hover:text-primary transition-all">
+                                        <span class="material-symbols-outlined text-[20px]">payments</span>
+                                        <span class="font-medium">Tagihan & Transaksi</span>
+                                    </a>
+                                    <a href="{{ url('jadwal-survei') }}" class="flex items-center gap-3 px-2 py-2 rounded-lg text-on-surface hover:bg-primary/10 hover:text-primary transition-all">
+                                        <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+                                        <span class="font-medium">Agenda Kunjungan</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-outline-variant/30 mt-3 pt-2">
+                            <a href="{{ url('logout') }}" class="w-full text-error font-semibold py-2 rounded-lg hover:bg-error/10 transition-all text-center flex items-center justify-center gap-2">
+                                <span class="material-symbols-outlined text-[20px]">logout</span> Keluar Akun
+                            </a>
+                        </div>
+                    </div>
+                @endguest
+            </div>
+        </div>
+    </header>
+    
+    <main class="pt-16 pb-xl content-fade flex-1">
+        @yield('content')
+    </main>
+
+    <footer class="w-full py-lg px-gutter flex flex-col md:flex-row justify-between items-center gap-md max-w-container-max mx-auto bg-surface-container-highest dark:bg-inverse-surface mt-xl rounded-t-xl">
+        <div class="flex flex-col gap-sm items-center md:items-start">
+            <span class="font-h3 text-h3 text-primary">Kosan Patra</span>
+            <p class="font-caption text-caption text-on-surface-variant dark:text-outline-variant text-center md:text-left">© {{ date('Y') }} Kosan Patra. Exclusive Living Experience.</p>
+        </div>
+        <nav class="flex flex-wrap justify-center gap-md">
+            <a class="font-body-md text-body-md text-on-surface-variant dark:text-outline-variant hover:text-primary underline transition-all" href="#">Tentang Kami</a>
+            <a class="font-body-md text-body-md text-on-surface-variant dark:text-outline-variant hover:text-primary underline transition-all" href="#">Syarat & Ketentuan</a>
+            <a class="font-body-md text-body-md text-on-surface-variant dark:text-outline-variant hover:text-primary underline transition-all" href="#">Hubungi Kami</a>
+        </nav>
+        <div class="flex gap-md">
+            <a class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all" href="#">
+                <span class="material-symbols-outlined">public</span>
+            </a>
+        </div>
+    </footer>
+
+    <nav class="fixed bottom-0 w-full z-50 flex justify-around items-center px-4 py-2 md:hidden bg-surface-container-lowest dark:bg-surface-dim shadow-[0px_-4px_16px_rgba(26,115,232,0.06)] rounded-t-xl">
+        <a class="flex flex-col items-center justify-center rounded-xl p-2 scale-95 transition-all {{ request()->is('/') || request()->is('dashboard') ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant' }}" href="{{ url('/') }}">
+            <span class="material-symbols-outlined">home</span>
+            <span class="font-caption text-caption">Beranda</span>
+        </a>
+        <a class="flex flex-col items-center justify-center rounded-xl p-2 scale-95 transition-all {{ request()->is('pilihan-kamar') ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant' }}" href="{{ Auth::check() ? url('pilihan-kamar') : url('login?redirect_to=pilihan_kamar') }}">
+            <span class="material-symbols-outlined">hotel</span>
+            <span class="font-caption text-caption">Kamar</span>
+        </a>
+        <a class="flex flex-col items-center justify-center text-on-surface-variant p-2 transition-all {{ request()->is('survei') ? 'bg-primary-container text-on-primary-container rounded-xl' : '' }}"
+           href="{{ Auth::check() ? route('survei.create') : url('login?redirect_to=survei') }}">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <span class="font-caption text-caption">Survey</span>
+        </a>
+    </nav>
+
+    @stack('scripts')
+    <script>
+        // --- SCRIPT UNTUK DROPDOWN PROFIL ---
+        const profileBtn = document.getElementById('profileBtn');
+        const profileDropdown = document.getElementById('profileDropdown');
+
+        if(profileBtn && profileDropdown) {
+            profileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                profileDropdown.classList.toggle('hidden');
+            });
+            window.addEventListener('click', (e) => {
+                if (!profileDropdown.contains(e.target) && !profileBtn.contains(e.target)) {
+                    profileDropdown.classList.add('hidden');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

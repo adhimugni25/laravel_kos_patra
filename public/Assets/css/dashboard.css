@@ -1,0 +1,12 @@
+/* assets/css/style.css */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+.scale-98:active { transform: scale(0.98); }
+.scale-95:active { transform: scale(0.95); }
+
+.dropdown-menu-item:hover {
+    background-color: #f8f9fa;
+    color: #0062cc !important;
+    transition: all 0.2s ease;
+}

@@ -1,0 +1,117 @@
+@extends('layouts.admin')
+@section('title', 'Verifikasi Dokumen Pemesanan')
+
+@section('content')
+<div class="max-w-6xl mx-auto">
+    <div class="flex items-center justify-between mb-8">
+        <h1 class="text-2xl font-bold text-gray-800">Verifikasi Dokumen Pemesanan</h1>
+        <a href="{{ url('admin/pemesanan') }}" class="text-sm font-medium text-blue-600 hover:underline flex items-center gap-1">
+            ← Kembali ke Daftar
+        </a>
+    </div>
+
+    @if(session('error'))
+        <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Identitas Pemesan</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div><p class="text-gray-500">Nama Lengkap</p><p class="font-semibold text-gray-800 mt-0.5">{{ $data->nama_lengkap }}</p></div>
+                    <div><p class="text-gray-500">NIK (Nomor Induk Kependudukan)</p><p class="font-semibold text-gray-800 mt-0.5">{{ $data->nik }}</p></div>
+                    <div><p class="text-gray-500">No. WhatsApp</p><p class="font-semibold text-gray-800 mt-0.5">{{ $data->no_hp }}</p></div>
+                    <div><p class="text-gray-500">Kamar Pilihan</p><p class="font-bold text-blue-600 mt-0.5">Kamar {{ $data->kode_kamar }}</p></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                    <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Foto KTP Elektronik</span>
+                    @php $ktp = $data->foto_ktp ?? '' @endphp
+                    @if($ktp)
+                    <div class="group relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50 cursor-pointer" onclick="openModal('{{ asset($ktp) }}')">
+                        <img src="{{ asset($ktp) }}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" alt="KTP">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-medium">Perbesar Gambar</div>
+                    </div>
+                    @else
+                    <div class="flex items-center justify-center h-48 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-gray-400 text-sm">Foto KTP belum diunggah</div>
+                    @endif
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                    <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Bukti Transfer Bank</span>
+                    @php $bukti = (isset($data->bukti_bayar) ? $data->bukti_bayar : '') @endphp
+                    @if($bukti)
+                    <div class="group relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50 cursor-pointer" onclick="openModal('{{ asset($bukti) }}')">
+                        <img src="{{ asset($bukti) }}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" alt="Bukti Transfer">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-medium">Perbesar Gambar</div>
+                    </div>
+                    @else
+                    <div class="flex items-center justify-center h-48 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-gray-400 text-sm">Bukti transfer belum diunggah</div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit space-y-4">
+            <h3 class="text-base font-bold text-gray-800">Tindakan Validasi</h3>
+            <p class="text-xs text-gray-500 leading-relaxed">Periksa kesesuaian nominal transfer mutasi bank Anda sebelum mengubah status transaksi ini.</p>
+            
+            <form action="{{ url('admin/pemesanan/'.$data->id_pemesanan.'/terima') }}" method="POST" id="form-terima" class="hidden">
+                @csrf
+                <input type="hidden" name="catatan_admin" class="catatan-terima">
+            </form>
+
+            <form action="{{ url('admin/pemesanan/'.$data->id_pemesanan.'/tolak') }}" method="POST" id="form-tolak" class="hidden">
+                @csrf
+                <input type="hidden" name="catatan_admin" class="catatan-tolak">
+            </form>
+
+            <div class="space-y-4 pt-2">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Catatan Admin (Opsional)</label>
+                    <textarea id="catatan_admin" rows="3" class="w-full p-3 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 resize-none" placeholder="Contoh: Pembayaran valid, kamar siap dihuni..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2 pt-2">
+                    <button type="button" onclick="submitForm('terima')" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-xl text-sm transition">
+                        Setujui & Tandai Lunas
+                    </button>
+                    <button type="button" onclick="submitForm('tolak')" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-semibold py-3 px-4 rounded-xl text-sm transition">
+                        Tolak Pemesanan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="imageModal" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 cursor-zoom-out" onclick="closeModal()">
+    <img id="modalImg" class="max-h-[85vh] max-w-full rounded-xl shadow-2xl object-contain animate-fadeIn">
+</div>
+@endsection
+
+@section('scripts')
+<script>
+function openModal(src) {
+    document.getElementById('modalImg').src = src;
+    document.getElementById('imageModal').classList.remove('hidden');
+}
+function closeModal() {
+    document.getElementById('imageModal').classList.add('hidden');
+}
+function submitForm(aksi) {
+    const catatan = document.getElementById('catatan_admin').value;
+    if (aksi === 'terima') {
+        document.querySelector('.catatan-terima').value = catatan;
+        document.getElementById('form-terima').submit();
+    } else {
+        document.querySelector('.catatan-tolak').value = catatan;
+        document.getElementById('form-tolak').submit();
+    }
+}
+</script>
+@endsection

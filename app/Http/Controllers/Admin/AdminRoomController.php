@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AdminRoomController extends Controller
+{
+    public function index()
+    {
+        $data_kamar = DB::table('kamar as k')
+            ->leftJoin('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
+            ->leftJoin('penghuni as p', function ($join) {
+                $join->on('k.id_kamar', '=', 'p.id_kamar')
+                     ->where('p.status', '=', 'aktif');
+            })
+            ->leftJoin('users as u', 'p.id_user', '=', 'u.id_user')
+            ->select(
+                'k.id_kamar', 'k.kode_kamar', 'k.lantai', 'k.status', 'k.harga_sewa',
+                'g.nama_gedung', 'g.kode_gedung',
+                'g.jenis_kelamin as gender_gedung',
+                'u.jenis_kelamin as gender_penghuni',
+                'u.nama_lengkap as nama_penghuni'
+            )
+            ->orderBy('g.kode_gedung')
+            ->orderBy('k.lantai')
+            ->orderBy('k.kode_kamar')
+            ->get();
+
+        return view('admin.kamar', compact('data_kamar'));
+    }
+
+    public function create()
+    {
+        $gedung = DB::table('gedung')->orderBy('kode_gedung', 'asc')->get();
+        return view('admin.tambah_kamar', compact('gedung'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'kode_kamar' => 'required',
+            'id_gedung' => 'required',
+            'lantai' => 'required|integer',
+            'harga_sewa' => 'required|numeric',
+            'status' => 'required'
+        ]);
+
+        try {
+            DB::table('kamar')->insert([
+                'kode_kamar' => $request->kode_kamar,
+                'id_gedung' => $request->id_gedung,
+                'lantai' => $request->lantai,
+                'harga_sewa' => $request->harga_sewa,
+                'status' => $request->status
+            ]);
+            return redirect('admin/kamar')->with('success', 'Kamar baru berhasil ditambahkan!');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Gagal menambahkan kamar: ' . $e->getMessage());
+        }
+    }
+
+    public function edit($id)
+    {
+        $kamar = DB::table('kamar')->where('id_kamar', $id)->first();
+        if (!$kamar) {
+            return redirect('admin/kamar')->with('error', 'Data kamar tidak ditemukan!');
+        }
+        $gedung = DB::table('gedung')->orderBy('kode_gedung', 'asc')->get();
+        return view('admin.edit_kamar', compact('kamar', 'gedung'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'kode_kamar' => 'required',
+            'id_gedung' => 'required',
+            'lantai' => 'required|integer',
+            'harga_sewa' => 'required|numeric',
+            'status' => 'required'
+        ]);
+
+        try {
+            DB::table('kamar')->where('id_kamar', $id)->update([
+                'kode_kamar' => $request->kode_kamar,
+                'id_gedung' => $request->id_gedung,
+                'lantai' => $request->lantai,
+                'harga_sewa' => $request->harga_sewa,
+                'status' => $request->status
+            ]);
+            return redirect('admin/kamar')->with('success', 'Data kamar berhasil diperbarui!');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $statusKamar = DB::table('kamar')->where('id_kamar', $id)->value('status');
+
+            if ($statusKamar === 'terisi' || $statusKamar === 'dipesan') {
+                return redirect('admin/kamar')->with('error', 'Gagal! Kamar sedang dihuni atau dipesan.');
+            }
+
+            DB::table('kamar')->where('id_kamar', $id)->delete();
+            return redirect('admin/kamar')->with('success', 'Data Kamar berhasil dihapus!');
+        } catch (\Exception $e) {
+            return redirect('admin/kamar')->with('error', 'Gagal menghapus data: ' . $e->getMessage());
+        }
+    }
+}
