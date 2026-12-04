@@ -17,7 +17,7 @@ class AdminTenantController extends Controller
                 'p.id_penghuni', 'p.tanggal_masuk', 'p.tanggal_keluar', 'p.status',
                 'u.nama_lengkap', 'u.no_hp', 'u.jenis_kelamin',
                 'k.kode_kamar',
-                DB::raw('(SELECT COUNT(id) FROM fasilitas_tambahan_penghuni ftp WHERE ftp.id_penghuni = p.id_penghuni AND ftp.status = "aktif") AS pakai_wifi')
+                'p.pakai_wifi'
             )
             ->orderByDesc('p.tanggal_masuk')
             ->get();
@@ -59,20 +59,10 @@ class AdminTenantController extends Controller
                 'id_kamar' => $request->id_kamar,
                 'tanggal_masuk' => $request->tanggal_masuk,
                 'tanggal_keluar' => $request->tanggal_keluar,
-                'status' => 'aktif'
+                'status' => 'aktif', 'pakai_wifi' => $request->boolean('wifi')
             ]);
 
-            DB::table('kamar')->where('id_kamar', $request->id_kamar)->update(['status' => 'terisi']);
-
-            if ($request->has('wifi')) {
-                DB::table('fasilitas_tambahan_penghuni')->insert([
-                    'id_penghuni' => $id_penghuni,
-                    'id_fasilitas' => 1,
-                    'tanggal_aktif' => $request->tanggal_masuk,
-                    'tanggal_nonaktif' => $request->tanggal_keluar,
-                    'status' => 'aktif'
-                ]);
-            }
+            DB::table('kamar')->where('id_kamar', $request->id_kamar)->update(['status' => 'ditempati']);
 
             DB::commit();
             return redirect('admin/penghuni')->with('success', 'Penghuni baru berhasil ditambahkan!');
@@ -89,7 +79,7 @@ class AdminTenantController extends Controller
             ->join('kamar as k', 'p.id_kamar', '=', 'k.id_kamar')
             ->select(
                 'p.*', 'u.nama_lengkap', 'k.kode_kamar',
-                DB::raw('(SELECT COUNT(*) FROM fasilitas_tambahan_penghuni ftp WHERE ftp.id_penghuni = p.id_penghuni AND ftp.status = "aktif") as pakai_wifi')
+                'p.pakai_wifi'
             )
             ->where('p.id_penghuni', $id)
             ->first();
@@ -125,33 +115,16 @@ class AdminTenantController extends Controller
                 'id_kamar' => $request->id_kamar,
                 'tanggal_masuk' => $request->tanggal_masuk,
                 'tanggal_keluar' => $request->tanggal_keluar,
-                'status' => $request->status
+                'status' => $request->status, 'pakai_wifi' => $request->boolean('wifi')
             ]);
 
             if ($request->id_kamar != $penghuni->id_kamar) {
                 DB::table('kamar')->where('id_kamar', $penghuni->id_kamar)->update(['status' => 'tersedia']);
-                DB::table('kamar')->where('id_kamar', $request->id_kamar)->update(['status' => 'terisi']);
+                DB::table('kamar')->where('id_kamar', $request->id_kamar)->update(['status' => 'ditempati']);
             }
 
             if ($request->status === 'keluar') {
                 DB::table('kamar')->where('id_kamar', $request->id_kamar)->update(['status' => 'tersedia']);
-                DB::table('fasilitas_tambahan_penghuni')
-                    ->where('id_penghuni', $id)
-                    ->update([
-                        'status' => 'nonaktif',
-                        'tanggal_nonaktif' => now()
-                    ]);
-            } else {
-                DB::table('fasilitas_tambahan_penghuni')->where('id_penghuni', $id)->delete();
-                if ($request->has('wifi')) {
-                    DB::table('fasilitas_tambahan_penghuni')->insert([
-                        'id_penghuni' => $id,
-                        'id_fasilitas' => 1,
-                        'tanggal_aktif' => $request->tanggal_masuk,
-                        'tanggal_nonaktif' => $request->tanggal_keluar,
-                        'status' => 'aktif'
-                    ]);
-                }
             }
 
             DB::commit();
@@ -169,7 +142,6 @@ class AdminTenantController extends Controller
             
             $id_kamar = DB::table('penghuni')->where('id_penghuni', $id)->value('id_kamar');
             
-            DB::table('fasilitas_tambahan_penghuni')->where('id_penghuni', $id)->delete();
             DB::table('penghuni')->where('id_penghuni', $id)->delete();
             
             if ($id_kamar) {
