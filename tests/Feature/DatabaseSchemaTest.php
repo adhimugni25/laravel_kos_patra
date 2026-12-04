@@ -50,4 +50,53 @@ class DatabaseSchemaTest extends TestCase
         $this->assertStringContainsString("'ditempati'", $type);
         $this->assertStringNotContainsString("'terisi'", $type);
     }
+
+    public function test_transaction_tables_exist(): void
+    {
+        foreach (['survei', 'pemesanan', 'penghuni', 'pembayaran'] as $table) {
+            $this->assertTrue(Schema::hasTable($table), "Tabel {$table} tidak ada.");
+        }
+    }
+
+    public function test_transaction_tables_have_final_columns(): void
+    {
+        $this->assertTrue(Schema::hasColumns('survei', [
+            'id_survei', 'id_user', 'nama_pendaftar', 'no_whatsapp',
+            'tanggal_survei', 'jam_survei', 'catatan', 'status', 'created_at',
+        ]));
+        $this->assertTrue(Schema::hasColumns('pemesanan', [
+            'id_pemesanan', 'id_user', 'id_kamar', 'tanggal_pesan', 'tanggal_mulai',
+            'lama_sewa', 'status_pemesanan', 'catatan_penyewa', 'catatan_admin',
+            'dikonfirmasi_oleh', 'pakai_wifi', 'created_at',
+        ]));
+        $this->assertTrue(Schema::hasColumns('penghuni', [
+            'id_penghuni', 'id_pemesanan', 'id_user', 'id_kamar', 'tanggal_masuk',
+            'tanggal_keluar', 'status', 'pakai_wifi',
+        ]));
+        $this->assertTrue(Schema::hasColumns('pembayaran', [
+            'id_pembayaran', 'id_penghuni', 'id_pemesanan', 'periode_bulan',
+            'periode_tahun', 'tagihan_sewa', 'tagihan_wifi', 'total_tagihan',
+            'jumlah_bayar', 'tanggal_bayar', 'metode_bayar', 'bukti_bayar',
+            'status', 'no_kuitansi', 'qr_token', 'tanggal_terbit',
+            'diterbitkan_oleh', 'created_at',
+        ]));
+    }
+
+    public function test_optional_relations_are_nullable(): void
+    {
+        $penghuni = collect(Schema::getColumns('penghuni'))->keyBy('name');
+        $pembayaran = collect(Schema::getColumns('pembayaran'))->keyBy('name');
+
+        $this->assertTrue($penghuni['id_pemesanan']['nullable']);
+        $this->assertTrue($pembayaran['id_penghuni']['nullable']);
+        $this->assertTrue($pembayaran['id_pemesanan']['nullable']);
+    }
+
+    public function test_survei_status_enum_is_lowercase(): void
+    {
+        $type = \DB::selectOne("SHOW COLUMNS FROM survei WHERE Field = 'status'")->Type;
+
+        $this->assertStringContainsString("'pending'", $type);
+        $this->assertStringNotContainsString("'Pending'", $type);
+    }
 }
