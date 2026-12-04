@@ -42,10 +42,11 @@ class AdminRoomController extends Controller
     {
         $request->validate([
             'kode_kamar' => 'required',
-            'id_gedung' => 'required',
-            'lantai' => 'required|integer',
-            'harga_sewa' => 'required|numeric',
-            'status' => 'required'
+            'id_gedung' => 'required|exists:gedung,id_gedung',
+            'lantai' => 'required|integer|min:1',
+            'nomor_urut' => 'required|integer|min:1',
+            'harga_sewa' => 'required|numeric|min:0',
+            'status' => 'required|in:tersedia,dipesan,ditempati,maintenance'
         ]);
 
         try {
@@ -53,6 +54,7 @@ class AdminRoomController extends Controller
                 'kode_kamar' => $request->kode_kamar,
                 'id_gedung' => $request->id_gedung,
                 'lantai' => $request->lantai,
+                'nomor_urut' => $request->nomor_urut,
                 'harga_sewa' => $request->harga_sewa,
                 'status' => $request->status
             ]);
@@ -76,10 +78,11 @@ class AdminRoomController extends Controller
     {
         $request->validate([
             'kode_kamar' => 'required',
-            'id_gedung' => 'required',
-            'lantai' => 'required|integer',
-            'harga_sewa' => 'required|numeric',
-            'status' => 'required'
+            'id_gedung' => 'required|exists:gedung,id_gedung',
+            'lantai' => 'required|integer|min:1',
+            'nomor_urut' => 'required|integer|min:1',
+            'harga_sewa' => 'required|numeric|min:0',
+            'status' => 'required|in:tersedia,dipesan,ditempati,maintenance'
         ]);
 
         try {
@@ -87,6 +90,7 @@ class AdminRoomController extends Controller
                 'kode_kamar' => $request->kode_kamar,
                 'id_gedung' => $request->id_gedung,
                 'lantai' => $request->lantai,
+                'nomor_urut' => $request->nomor_urut,
                 'harga_sewa' => $request->harga_sewa,
                 'status' => $request->status
             ]);
@@ -101,7 +105,7 @@ class AdminRoomController extends Controller
         try {
             $statusKamar = DB::table('kamar')->where('id_kamar', $id)->value('status');
 
-            if ($statusKamar === 'terisi' || $statusKamar === 'dipesan') {
+            if ($statusKamar === 'ditempati' || $statusKamar === 'dipesan') {
                 return redirect('admin/kamar')->with('error', 'Gagal! Kamar sedang dihuni atau dipesan.');
             }
 

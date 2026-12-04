@@ -49,6 +49,12 @@
         </div>
 
         <div>
+            <label class="block text-sm font-medium text-gray-700">Nomor Urut</label>
+            <input type="number" name="nomor_urut" required min="1" value="{{ old('nomor_urut') }}"
+                   class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm">
+        </div>
+
+        <div>
             <label class="block text-sm font-medium text-gray-700">Status Awal Kamar</label>
             <select name="status" class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
                 <option value="tersedia" {{ old('status') == 'tersedia' ? 'selected' : '' }}>Tersedia (Kosong)</option>
