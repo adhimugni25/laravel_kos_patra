@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class AdminBookingController extends Controller
 {
@@ -61,8 +62,11 @@ class AdminBookingController extends Controller
         try {
             DB::beginTransaction();
 
-            $pemesanan = DB::table('pemesanan')->where('id_pemesanan', $id)->first();
-            $pembayaran = DB::table('pembayaran')->where('id_pemesanan', $id)->first();
+            $pemesanan = DB::table('pemesanan')->where('id_pemesanan', $id)->where('status_pemesanan', 'menunggu')->first();
+            if (!$pemesanan) {
+                DB::rollBack();
+                return redirect('admin/pemesanan')->with('error', 'Pemesanan sudah diproses atau tidak ditemukan.');
+            }
 
             DB::table('pemesanan')->where('id_pemesanan', $id)->update([
                 'status_pemesanan' => 'dikonfirmasi',
@@ -83,19 +87,19 @@ class AdminBookingController extends Controller
                 'id_kamar' => $pemesanan->id_kamar,
                 'tanggal_masuk' => $tanggal_mulai,
                 'tanggal_keluar' => $tanggal_keluar,
-                'status' => 'aktif'
+                'status' => 'aktif', 'pakai_wifi' => (bool) $pemesanan->pakai_wifi
             ]);
 
             // Buat record pembayaran baru jika belum ada
             $existingPay = DB::table('pembayaran')->where('id_pemesanan', $id)->first();
             if (!$existingPay) {
-                $tambah_wifi = $pemesanan->catatan_penyewa && str_contains($pemesanan->catatan_penyewa, 'WiFi') ? 1 : 0;
+                $tambah_wifi = (bool) $pemesanan->pakai_wifi;
                 $harga_sewa  = DB::table('kamar')->where('id_kamar', $pemesanan->id_kamar)->value('harga_sewa') ?? 0;
                 $harga_wifi  = 0;
                 if ($tambah_wifi) {
                     $harga_wifi = DB::table('fasilitas')->where('nama_fasilitas', 'like', '%WiFi%')->value('biaya_tambahan') ?? 0;
                 }
-                DB::table('pembayaran')->insert([
+                $idPembayaran = DB::table('pembayaran')->insertGetId([
                     'id_penghuni'   => $id_penghuni_baru,
                     'id_pemesanan'  => (int)$id,
                     'tagihan_sewa'  => $harga_sewa,
@@ -109,6 +113,10 @@ class AdminBookingController extends Controller
                     'periode_tahun' => date('Y', strtotime($tanggal_mulai)),
                     'created_at'    => now(),
                 ]);
+                DB::table('pembayaran')->where('id_pembayaran', $idPembayaran)->update([
+                    'no_kuitansi' => 'KP-' . now()->format('Ymd') . '-' . $idPembayaran,
+                    'qr_token' => Str::random(32), 'tanggal_terbit' => now()->toDateString(), 'diterbitkan_oleh' => $admin_login,
+                ]);
             } else {
                 DB::table('pembayaran')->where('id_pemesanan', $id)->update([
                     'id_penghuni'   => $id_penghuni_baru,
@@ -118,22 +126,7 @@ class AdminBookingController extends Controller
                 ]);
             }
 
-            // Dapatkan id_pembayaran yang terkait
-            $pembayaranAkhir = DB::table('pembayaran')->where('id_pemesanan', $id)->first();
-            
-            // Generate record kuitansi
-            $cekKuitansi = DB::table('kuitansi')->where('id_pembayaran', $pembayaranAkhir->id_pembayaran)->first();
-            if (!$cekKuitansi) {
-                DB::table('kuitansi')->insert([
-                    'id_pembayaran' => $pembayaranAkhir->id_pembayaran,
-                    'no_kuitansi' => 'KP-' . time() . '-' . $pembayaranAkhir->id_pembayaran,
-                    'tanggal_terbit' => now()->format('Y-m-d'),
-                    'diterbitkan_oleh' => $admin_login,
-                    'qr_token' => \Illuminate\Support\Str::random(32),
-                ]);
-            }
-
-            DB::table('kamar')->where('id_kamar', $pemesanan->id_kamar)->update(['status' => 'terisi']);
+            DB::table('kamar')->where('id_kamar', $pemesanan->id_kamar)->update(['status' => 'ditempati']);
 
             DB::commit();
             return redirect('admin/pemesanan')->with('success', 'Pemesanan disetujui! Penghuni berhasil ditambahkan.');

@@ -177,6 +177,15 @@ class RoomController extends Controller
     public function storePesanan(Request $request)
     {
         $id_user  = auth()->id();
+        $request->validate([
+            'id_kamar' => 'required|exists:kamar,id_kamar', 'nama_lengkap' => 'required|string|max:100',
+            'nik' => 'required|digits:16', 'no_hp' => 'required|string|max:15',
+            'jenis_kelamin' => 'required|in:L,P', 'status_pengguna' => 'nullable|in:mahasiswa,non_mahasiswa',
+            'universitas' => 'nullable|string', 'alamat_asal' => 'nullable|string',
+            'tanggal_mulai' => 'required|date|after_or_equal:today', 'lama_sewa' => 'required|integer|min:1',
+            'tambah_wifi' => 'nullable|boolean', 'foto_ktp' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'bukti_bayar' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ]);
         $id_kamar = (int) $request->input('id_kamar');
 
         // --- Validasi kamar masih tersedia ---
@@ -236,6 +245,7 @@ class RoomController extends Controller
             'tanggal_mulai'    => $tanggal_mulai,
             'lama_sewa'        => $lama_sewa,
             'status_pemesanan' => 'menunggu',
+            'pakai_wifi' => $request->boolean('tambah_wifi'),
             'catatan_penyewa'  => $catatan_final,
             'created_at'       => now(),
         ]);
