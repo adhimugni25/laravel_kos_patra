@@ -12,7 +12,7 @@ class User extends Authenticatable
 
     protected $table = 'users';
     protected $primaryKey = 'id_user';
-    public $timestamps = false; // Assuming no standard created_at/updated_at unless specified
+    public $timestamps = true;
 
     protected $fillable = [
         'username',

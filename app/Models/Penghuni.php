@@ -11,10 +11,19 @@ class Penghuni extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'id_pemesanan',
         'id_user',
         'id_kamar',
-        'status'
+        'tanggal_masuk',
+        'tanggal_keluar',
+        'status',
+        'pakai_wifi'
     ];
+
+    protected function casts(): array
+    {
+        return ['pakai_wifi' => 'boolean'];
+    }
 
     public function user()
     {
@@ -24,5 +33,15 @@ class Penghuni extends Model
     public function kamar()
     {
         return $this->belongsTo(Kamar::class, 'id_kamar', 'id_kamar');
+    }
+
+    public function pemesanan()
+    {
+        return $this->belongsTo(Pemesanan::class, 'id_pemesanan', 'id_pemesanan');
+    }
+
+    public function pembayaran()
+    {
+        return $this->hasMany(Pembayaran::class, 'id_penghuni', 'id_penghuni');
     }
 }

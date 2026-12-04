@@ -11,6 +11,7 @@ class Pembayaran extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'id_penghuni',
         'id_pemesanan',
         'periode_bulan',
         'periode_tahun',
@@ -21,11 +22,26 @@ class Pembayaran extends Model
         'metode_bayar',
         'bukti_bayar',
         'status',
+        'tanggal_bayar',
+        'no_kuitansi',
+        'qr_token',
+        'tanggal_terbit',
+        'diterbitkan_oleh',
         'created_at'
     ];
 
     public function pemesanan()
     {
         return $this->belongsTo(Pemesanan::class, 'id_pemesanan', 'id_pemesanan');
+    }
+
+    public function penghuni()
+    {
+        return $this->belongsTo(Penghuni::class, 'id_penghuni', 'id_penghuni');
+    }
+
+    public function penerbit()
+    {
+        return $this->belongsTo(User::class, 'diterbitkan_oleh', 'id_user');
     }
 }

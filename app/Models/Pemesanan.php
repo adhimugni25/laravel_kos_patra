@@ -18,6 +18,9 @@ class Pemesanan extends Model
         'lama_sewa',
         'status_pemesanan',
         'catatan_penyewa',
+        'catatan_admin',
+        'dikonfirmasi_oleh',
+        'pakai_wifi',
         'created_at'
     ];
 
@@ -34,5 +37,10 @@ class Pemesanan extends Model
     public function pembayaran()
     {
         return $this->hasMany(Pembayaran::class, 'id_pemesanan', 'id_pemesanan');
+    }
+
+    public function penghuni()
+    {
+        return $this->hasOne(Penghuni::class, 'id_pemesanan', 'id_pemesanan');
     }
 }
