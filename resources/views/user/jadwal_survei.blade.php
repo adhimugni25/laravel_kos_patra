@@ -15,9 +15,9 @@
                 <div class="flex justify-between items-start">
                     <span class="material-symbols-outlined text-blue-600">calendar_month</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase
-                        <?= $row['status'] == 'Pending' ? 'bg-amber-50 text-amber-800 border-amber-200' : 
-                          ($row['status'] == 'Selesai' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-200'); ?>">
-                        {{ $row['status'] }}
+                        <?= $row['status'] == 'pending' ? 'bg-amber-50 text-amber-800 border-amber-200' : 
+                          ($row['status'] == 'selesai' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-200'); ?>">
+                        {{ ucfirst($row['status']) }}
                     </span>
                 </div>
                 <div>
