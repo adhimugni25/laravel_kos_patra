@@ -161,7 +161,7 @@
         }
 
         $bulanIndo = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
-        $tglTerbit = date('d', strtotime($kuitansi->tanggal_terbit)) . ' ' . ($bulanIndo[(int)date('n', strtotime($kuitansi->tanggal_terbit))] ?? '') . ' ' . date('Y', strtotime($kuitansi->tanggal_terbit));
+        $tglTerbit = date('d', strtotime($pembayaran->tanggal_terbit)) . ' ' . ($bulanIndo[(int)date('n', strtotime($pembayaran->tanggal_terbit))] ?? '') . ' ' . date('Y', strtotime($pembayaran->tanggal_terbit));
     @endphp
 
     <div class="container">
@@ -173,7 +173,7 @@
                     <p class="address">Jln. Cut Nyak Dien, Cijoho Kuningan Jabar</p>
                 </td>
                 <td width="35%" class="receipt-no">
-                    No. {{ $kuitansi->no_kuitansi }}
+                    No. {{ $pembayaran->no_kuitansi }}
                 </td>
             </tr>
         </table>
@@ -204,7 +204,7 @@
                     </div>
                     <div class="qr-code">
                         @php
-                            $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=' . urlencode(url('/kuitansi/verify/' . $kuitansi->qr_token)) . '&color=000000';
+                            $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=' . urlencode(url('/kuitansi/verify/' . $pembayaran->qr_token)) . '&color=000000';
                             try {
                                 $qrImage = base64_encode(file_get_contents($qrUrl));
                             } catch (\Exception $e) {

@@ -54,12 +54,16 @@ class ProfileController extends Controller
     public function tagihan()
     {
         $tagihan = DB::table('pembayaran as b')
-            ->join('penghuni as ph', 'b.id_penghuni', '=', 'ph.id_penghuni')
-            ->join('kamar as k', 'ph.id_kamar', '=', 'k.id_kamar')
-            ->leftJoin('kuitansi as kt', 'b.id_pembayaran', '=', 'kt.id_pembayaran')
-            ->where('ph.id_user', auth()->id())
+            ->leftJoin('penghuni as ph', 'b.id_penghuni', '=', 'ph.id_penghuni')
+            ->leftJoin('pemesanan as p', 'b.id_pemesanan', '=', 'p.id_pemesanan')
+            ->leftJoin('kamar as k', function ($join) {
+                $join->on('k.id_kamar', '=', DB::raw('COALESCE(ph.id_kamar, p.id_kamar)'));
+            })
+            ->where(function ($query) {
+                $query->where('ph.id_user', auth()->id())->orWhere('p.id_user', auth()->id());
+            })
             ->orderBy('b.created_at', 'desc')
-            ->select('b.*', 'k.kode_kamar', 'kt.qr_token')
+            ->select('b.*', 'k.kode_kamar')
             ->get()
             ->map(function ($item) {
                 return (array) $item;
@@ -71,16 +75,16 @@ class ProfileController extends Controller
 
     public function verifyKuitansi($token)
     {
-        $kuitansi = DB::table('kuitansi')->where('qr_token', $token)->first();
-        if (!$kuitansi) {
-            abort(404, 'Kuitansi tidak valid atau tidak ditemukan.');
-        }
-
         $pembayaran = DB::table('pembayaran as b')
-            ->join('penghuni as ph', 'b.id_penghuni', '=', 'ph.id_penghuni')
-            ->join('users as u', 'ph.id_user', '=', 'u.id_user')
-            ->join('kamar as k', 'ph.id_kamar', '=', 'k.id_kamar')
-            ->where('b.id_pembayaran', $kuitansi->id_pembayaran)
+            ->leftJoin('penghuni as ph', 'b.id_penghuni', '=', 'ph.id_penghuni')
+            ->leftJoin('pemesanan as p', 'b.id_pemesanan', '=', 'p.id_pemesanan')
+            ->join('users as u', function ($join) {
+                $join->on('u.id_user', '=', DB::raw('COALESCE(ph.id_user, p.id_user)'));
+            })
+            ->join('kamar as k', function ($join) {
+                $join->on('k.id_kamar', '=', DB::raw('COALESCE(ph.id_kamar, p.id_kamar)'));
+            })
+            ->where('b.qr_token', $token)
             ->where('b.status', 'lunas')
             ->select('b.*', 'u.nama_lengkap', 'k.kode_kamar')
             ->first();
@@ -89,9 +93,9 @@ class ProfileController extends Controller
             abort(404, 'Data pembayaran tidak ditemukan.');
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('user.pdf_kuitansi', compact('pembayaran', 'kuitansi'))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('user.pdf_kuitansi', compact('pembayaran'))
                 ->setPaper('a5', 'landscape');
         
-        return $pdf->stream('kuitansi_' . $kuitansi->no_kuitansi . '.pdf');
+        return $pdf->stream('kuitansi_' . $pembayaran->no_kuitansi . '.pdf');
     }
 }
