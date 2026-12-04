@@ -12,6 +12,8 @@ class Fasilitas extends Model
 
     protected $fillable = [
         'nama_fasilitas',
-        'biaya_tambahan'
+        'ada_biaya_tambahan',
+        'biaya_tambahan',
+        'keterangan',
     ];
 }

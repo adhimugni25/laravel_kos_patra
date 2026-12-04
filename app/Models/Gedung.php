@@ -13,7 +13,10 @@ class Gedung extends Model
     protected $fillable = [
         'nama_gedung',
         'kode_gedung',
-        'jenis_kelamin'
+        'jenis_kelamin',
+        'jumlah_lantai',
+        'kapasitas_total',
+        'deskripsi',
     ];
 
     public function kamar()

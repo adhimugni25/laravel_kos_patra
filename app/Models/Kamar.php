@@ -14,6 +14,7 @@ class Kamar extends Model
         'kode_kamar',
         'id_gedung',
         'lantai',
+        'nomor_urut',
         'status',
         'harga_sewa',
         'foto_khusus',
