@@ -60,7 +60,7 @@
                 <option value="tersedia" {{ strtolower(old('status', $kamar->status)) == 'tersedia' ? 'selected' : '' }}>Tersedia (Kosong)</option>
                 <option value="maintenance" {{ in_array(strtolower(old('status', $kamar->status)), ['maintenance', 'perbaikan']) ? 'selected' : '' }}>Maintenance (Perbaikan)</option>
                 <option value="dipesan" {{ strtolower(old('status', $kamar->status)) == 'dipesan' ? 'selected' : '' }}>Dipesan</option>
-                <option value="ditempati" {{ strtolower(old('status', $kamar->status)) === 'ditempati' ? 'selected' : '' }}>Terisi / Ditempati</option>
+                <option value="ditempati" {{ strtolower(old('status', $kamar->status)) === 'ditempati' ? 'selected' : '' }}>Ditempati</option>
             </select>
         </div>
 

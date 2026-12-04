@@ -45,14 +45,20 @@ class AdminTenantController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'id_user' => 'required',
-            'id_kamar' => 'required',
+            'id_user' => 'required|exists:users,id_user',
+            'id_kamar' => 'required|exists:kamar,id_kamar',
             'tanggal_masuk' => 'required|date',
             'tanggal_keluar' => 'required|date'
         ]);
 
         try {
             DB::beginTransaction();
+
+            $room = DB::table('kamar')->where('id_kamar', $request->id_kamar)->lockForUpdate()->first();
+            if (!$room || $room->status !== 'tersedia') {
+                DB::rollBack();
+                return back()->withInput()->with('error', 'Kamar tidak tersedia.');
+            }
 
             $id_penghuni = DB::table('penghuni')->insertGetId([
                 'id_user' => $request->id_user,
@@ -100,16 +106,21 @@ class AdminTenantController extends Controller
     public function update(Request $request, $id)
     {
         $request->validate([
-            'id_kamar' => 'required',
+            'id_kamar' => 'required|exists:kamar,id_kamar',
             'tanggal_masuk' => 'required|date',
             'tanggal_keluar' => 'required|date',
-            'status' => 'required'
+            'status' => 'required|in:aktif,keluar'
         ]);
 
         $penghuni = DB::table('penghuni')->where('id_penghuni', $id)->first();
 
         try {
             DB::beginTransaction();
+            $destination = DB::table('kamar')->where('id_kamar', $request->id_kamar)->lockForUpdate()->first();
+            if (!$destination || ($request->id_kamar != $penghuni->id_kamar && $destination->status !== 'tersedia')) {
+                DB::rollBack();
+                return back()->withInput()->with('error', 'Kamar tujuan tidak tersedia.');
+            }
 
             DB::table('penghuni')->where('id_penghuni', $id)->update([
                 'id_kamar' => $request->id_kamar,

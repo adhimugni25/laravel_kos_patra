@@ -60,7 +60,7 @@
                 <option value="tersedia" {{ old('status') == 'tersedia' ? 'selected' : '' }}>Tersedia (Kosong)</option>
                 <option value="maintenance" {{ old('status') == 'maintenance' ? 'selected' : '' }}>Maintenance (Perbaikan)</option>
                 <option value="dipesan" {{ old('status') == 'dipesan' ? 'selected' : '' }}>Dipesan</option>
-                <option value="ditempati" {{ old('status') == 'ditempati' ? 'selected' : '' }}>Terisi / Ditempati</option>
+                <option value="ditempati" {{ old('status') == 'ditempati' ? 'selected' : '' }}>Ditempati</option>
             </select>
         </div>
 

@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('foto_khusus', 255)->nullable();
             $table->foreign('id_gedung')->references('id_gedung')->on('gedung')->cascadeOnUpdate()->restrictOnDelete();
             $table->index('status');
+            $table->index('id_gedung');
         });
     }
 

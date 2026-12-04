@@ -62,10 +62,15 @@ class AdminBookingController extends Controller
         try {
             DB::beginTransaction();
 
-            $pemesanan = DB::table('pemesanan')->where('id_pemesanan', $id)->where('status_pemesanan', 'menunggu')->first();
+            $pemesanan = DB::table('pemesanan')->where('id_pemesanan', $id)->where('status_pemesanan', 'menunggu')->lockForUpdate()->first();
             if (!$pemesanan) {
                 DB::rollBack();
                 return redirect('admin/pemesanan')->with('error', 'Pemesanan sudah diproses atau tidak ditemukan.');
+            }
+            $kamar = DB::table('kamar')->where('id_kamar', $pemesanan->id_kamar)->lockForUpdate()->first();
+            if (!$kamar || $kamar->status !== 'dipesan') {
+                DB::rollBack();
+                return redirect('admin/pemesanan')->with('error', 'Kamar tidak lagi tersedia untuk pemesanan ini.');
             }
 
             DB::table('pemesanan')->where('id_pemesanan', $id)->update([
@@ -94,10 +99,10 @@ class AdminBookingController extends Controller
             $existingPay = DB::table('pembayaran')->where('id_pemesanan', $id)->first();
             if (!$existingPay) {
                 $tambah_wifi = (bool) $pemesanan->pakai_wifi;
-                $harga_sewa  = DB::table('kamar')->where('id_kamar', $pemesanan->id_kamar)->value('harga_sewa') ?? 0;
+                $harga_sewa  = $kamar->harga_sewa ?? 0;
                 $harga_wifi  = 0;
                 if ($tambah_wifi) {
-                    $harga_wifi = DB::table('fasilitas')->where('nama_fasilitas', 'like', '%WiFi%')->value('biaya_tambahan') ?? 0;
+                    $harga_wifi = DB::table('fasilitas')->where('nama_fasilitas', 'WiFi')->value('biaya_tambahan') ?? 0;
                 }
                 $idPembayaran = DB::table('pembayaran')->insertGetId([
                     'id_penghuni'   => $id_penghuni_baru,
@@ -118,11 +123,21 @@ class AdminBookingController extends Controller
                     'qr_token' => Str::random(32), 'tanggal_terbit' => now()->toDateString(), 'diterbitkan_oleh' => $admin_login,
                 ]);
             } else {
+                $hargaWifi = (bool) $pemesanan->pakai_wifi
+                    ? (DB::table('fasilitas')->where('nama_fasilitas', 'WiFi')->value('biaya_tambahan') ?? 0)
+                    : 0;
                 DB::table('pembayaran')->where('id_pemesanan', $id)->update([
                     'id_penghuni'   => $id_penghuni_baru,
+                    'tagihan_sewa' => $kamar->harga_sewa,
+                    'tagihan_wifi' => $hargaWifi,
+                    'total_tagihan' => $kamar->harga_sewa + $hargaWifi,
                     'status'        => 'lunas',
                     'tanggal_bayar' => now()->format('Y-m-d'),
-                    'metode_bayar'  => 'transfer'
+                    'metode_bayar'  => 'transfer',
+                    'no_kuitansi' => 'KP-' . now()->format('Ymd') . '-' . $pembayaran->id_pembayaran,
+                    'qr_token' => $pembayaran->qr_token ?: Str::random(32),
+                    'tanggal_terbit' => now()->toDateString(),
+                    'diterbitkan_oleh' => $admin_login,
                 ]);
             }
 

@@ -141,7 +141,7 @@ class RoomController extends Controller
         $harga_wifi = 30000;
         $id_fasilitas_wifi = null;
 
-        $wifiRow = DB::table('fasilitas')->where('nama_fasilitas', 'like', '%WiFi%')->first();
+        $wifiRow = DB::table('fasilitas')->where('nama_fasilitas', 'WiFi')->first();
         if ($wifiRow) {
             $harga_wifi = (float) $wifiRow->biaya_tambahan;
             $id_fasilitas_wifi = $wifiRow->id_fasilitas;
@@ -189,8 +189,10 @@ class RoomController extends Controller
         $id_kamar = (int) $request->input('id_kamar');
 
         // --- Validasi kamar masih tersedia ---
-        $kamar = DB::table('kamar')->where('id_kamar', $id_kamar)->where('status', 'tersedia')->first();
+        DB::beginTransaction();
+        $kamar = DB::table('kamar')->where('id_kamar', $id_kamar)->where('status', 'tersedia')->lockForUpdate()->first();
         if (!$kamar) {
+            DB::rollBack();
             return redirect()->route('pilihan.kamar')->with('error', 'Kamar sudah tidak tersedia.');
         }
 
@@ -252,6 +254,7 @@ class RoomController extends Controller
 
         // --- Update status kamar jadi 'dipesan' ---
         DB::table('kamar')->where('id_kamar', $id_kamar)->update(['status' => 'dipesan']);
+        DB::commit();
 
         return redirect()->route('status-sewa')->with('success', 'Pemesanan berhasil dikirim! Admin akan memverifikasi dan mengonfirmasi pesanan Anda.');
     }
