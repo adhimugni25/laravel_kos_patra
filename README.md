@@ -57,3 +57,23 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Setup
+
+1. `composer install`
+2. `npm install`
+3. Salin `.env.example` ke `.env`, lalu `php artisan key:generate`
+4. Buat database MySQL `kos_patra`
+5. `php artisan migrate --seed`
+6. `npm run build`
+7. `php artisan serve`
+
+## Akun Admin
+
+- Username: `admin`
+- Password: `admin123`
+- Ganti password setelah login pertama.
+
+## Test
+
+Buat database MySQL `kos_patra_test`, lalu jalankan `php artisan test`.
