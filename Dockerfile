@@ -25,4 +25,10 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 COPY docker/vhost.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
 RUN a2enmod rewrite headers
+
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+RUN chmod +x /usr/local/bin/entrypoint
+
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/entrypoint"]
+CMD ["apache2-foreground"]

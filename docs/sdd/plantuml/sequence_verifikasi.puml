@@ -1,0 +1,50 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #334155
+  ActorBorderColor #1F3A5F
+  LifeLineBorderColor #94A3B8
+  LifeLineBackgroundColor #F8FAFC
+  ParticipantBorderColor #1F3A5F
+  ParticipantBackgroundColor #F8FAFC
+  GroupBorderColor #B7791F
+}
+autonumber
+
+title Sequence Diagram\nVerifikasi Pemesanan oleh Admin
+
+actor Admin
+control AdminBookingController
+control TagihanService
+database MySQL as DB
+
+Admin -> AdminBookingController : POST /admin/pemesanan/{id}/terima
+AdminBookingController -> DB : beginTransaction()
+AdminBookingController -> DB : SELECT pemesanan FOR UPDATE
+DB --> AdminBookingController : data pemesanan (menunggu)
+AdminBookingController -> DB : SELECT kamar FOR UPDATE
+DB --> AdminBookingController : data kamar (dipesan)
+
+alt Pemesanan atau kamar tidak valid
+  AdminBookingController -> DB : rollback()
+  AdminBookingController --> Admin : redirect + pesan error
+else Valid
+  AdminBookingController -> DB : UPDATE pemesanan status = aktif
+  AdminBookingController -> DB : INSERT penghuni
+  DB --> AdminBookingController : id_penghuni
+  AdminBookingController -> TagihanService : tanggalJatuhTempo(penghuni, bulan, tahun)
+  TagihanService -> DB : SELECT biaya WiFi
+  DB --> TagihanService : biaya_tambahan
+  TagihanService --> AdminBookingController : tanggal jatuh tempo
+  AdminBookingController -> DB : INSERT pembayaran lunas\n+ no_kuitansi + qr_token
+  AdminBookingController -> TagihanService : pastikanTagihanBerikutnya(penghuni)
+  TagihanService -> DB : cek tagihan belum lunas dan periode terakhir
+  TagihanService -> DB : INSERT tagihan periode berikutnya
+  AdminBookingController -> DB : UPDATE kamar status = ditempati
+  AdminBookingController -> DB : commit()
+  AdminBookingController --> Admin : redirect + notifikasi berhasil
+end
+
+@enduml

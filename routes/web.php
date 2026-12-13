@@ -14,11 +14,13 @@ use App\Http\Controllers\Admin\AdminTenantController;
 use App\Http\Controllers\Admin\AdminBookingController;
 use App\Http\Controllers\Admin\AdminPaymentController;
 use App\Http\Controllers\Admin\AdminSettingController;
+use App\Http\Controllers\Admin\AdminTagihanController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/pilihan-kamar', [PilihanKamarController::class, 'index'])->name('pilihan.kamar');
 Route::get('/detail-kamar/{id}', [RoomController::class, 'detailKamar'])->name('detail.kamar');
 Route::get('/bantuan', [HomeController::class, 'bantuan'])->name('bantuan');
+Route::get('/about', [HomeController::class, 'about'])->name('about');
 
 // Jadwalkan Survei - publik (setara survei.php di native)
 Route::get('/survei', [SurveiController::class, 'create'])->name('survei.create');
@@ -29,17 +31,27 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesan-kamar/{id}', [RoomController::class, 'pesanKamar'])->name('pesan-kamar');
     Route::post('/pesan-kamar', [RoomController::class, 'storePesanan'])->name('pesan-kamar.store');
     Route::get('/profil', [ProfileController::class, 'editProfil'])->name('profil');
+    Route::post('/profil', [ProfileController::class, 'updateProfil'])->name('profil.update');
     Route::get('/jadwal-survei', [ProfileController::class, 'jadwalSurvei'])->name('jadwal-survei');
     Route::get('/verifikasi-identitas', [ProfileController::class, 'verifikasiIdentitas'])->name('verifikasi-identitas');
+    Route::post('/verifikasi-identitas', [ProfileController::class, 'updateAkun'])->name('verifikasi-identitas.update');
     Route::get('/status-sewa', [ProfileController::class, 'statusSewa'])->name('status-sewa');
     Route::get('/tagihan', [ProfileController::class, 'tagihan'])->name('tagihan');
+    Route::post('/tagihan/{id}/bayar', [ProfileController::class, 'uploadBuktiBayar'])->name('tagihan.bayar');
+    Route::post('/tagihan/{id}/wifi', [ProfileController::class, 'updateWifi'])->name('tagihan.wifi');
+    Route::get('/tagihan/{id}/kuitansi', [ProfileController::class, 'kuitansi'])->name('tagihan.kuitansi');
+    Route::get('/tagihan/{id}/kuitansi/pdf', [ProfileController::class, 'kuitansiPdf'])->name('tagihan.kuitansi.pdf');
 });
 
-// Route Kuitansi (Bisa diakses dari scan QR tanpa login)
+// Route Kuitansi publik (dibuka dari scan QR tanpa login)
 Route::get('/kuitansi/verify/{token}', [ProfileController::class, 'verifyKuitansi'])->name('kuitansi.verify');
+Route::get('/kuitansi/verify/{token}/view', [ProfileController::class, 'verifyKuitansiView'])->name('kuitansi.verify.view');
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::get('/survei', [AdminDashboardController::class, 'surveiIndex'])->name('admin.survei');
+    Route::post('/survei/{id}/selesai', [AdminDashboardController::class, 'selesaiSurvei'])->name('admin.survei.selesai');
+
     Route::get('/kamar', [AdminRoomController::class, 'index'])->name('admin.kamar');
     Route::get('/kamar/tambah', [AdminRoomController::class, 'create'])->name('admin.kamar.create');
     Route::post('/kamar', [AdminRoomController::class, 'store'])->name('admin.kamar.store');
@@ -58,7 +70,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/pemesanan/{id}', [AdminBookingController::class, 'show'])->name('admin.pemesanan.show');
     Route::post('/pemesanan/{id}/terima', [AdminBookingController::class, 'accept'])->name('admin.pemesanan.accept');
     Route::post('/pemesanan/{id}/tolak', [AdminBookingController::class, 'reject'])->name('admin.pemesanan.reject');
+
     Route::get('/pembayaran', [AdminPaymentController::class, 'index'])->name('admin.pembayaran');
+    Route::post('/pembayaran/{id}/lunas', [AdminPaymentController::class, 'markLunas'])->name('admin.pembayaran.lunas');
+    Route::get('/tagihan', [AdminTagihanController::class, 'index'])->name('admin.tagihan');
+    Route::get('/scan-qr', [AdminPaymentController::class, 'scanForm'])->name('admin.scan');
+    Route::post('/scan-qr', [AdminPaymentController::class, 'scan'])->name('admin.scan.validate');
+
     Route::get('/pengaturan', [AdminSettingController::class, 'index'])->name('admin.pengaturan');
     Route::post('/pengaturan', [AdminSettingController::class, 'update'])->name('admin.pengaturan.update');
 });
@@ -67,5 +85,6 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/auth/google', [AuthController::class, 'googleLogin']);
-Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/auth/google', [AuthController::class, 'redirectGoogle'])->name('auth.google');
+Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

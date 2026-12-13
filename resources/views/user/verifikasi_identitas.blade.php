@@ -42,8 +42,19 @@
     @if($message)
         <div class="alert alert-{{ $message_type }}">{{ $message }}</div>
     @endif
+    @if(session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-error">{{ session('error') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="alert alert-error">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
-    <form method="POST" action="">
+    <form method="POST" action="{{ route('verifikasi-identitas.update') }}">
         @csrf
         <div class="section-title">KREDENSIAL</div>
         <div class="form-group">

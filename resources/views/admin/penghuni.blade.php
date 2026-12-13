@@ -3,15 +3,29 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto">
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">Manajemen Penghuni</h1>
             <p class="text-sm text-gray-500 mt-1">Kelola data penghuni kos, masa sewa, dan fasilitas aktif.</p>
         </div>
-        <a href="{{ url('admin/penghuni/tambah') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition">
+        <a href="{{ url('admin/penghuni/tambah') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition text-center">
             + Tambah Penghuni
         </a>
     </div>
+
+    <form method="GET" action="{{ route('admin.penghuni') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-5 flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
+            <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama, no HP, atau kamar..."
+                class="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+        </div>
+        <select name="status" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
+            <option value="">Semua Status</option>
+            <option value="aktif" {{ $status === 'aktif' ? 'selected' : '' }}>Aktif</option>
+            <option value="keluar" {{ $status === 'keluar' ? 'selected' : '' }}>Sudah Keluar</option>
+        </select>
+        <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">Filter</button>
+    </form>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="overflow-x-auto">
@@ -100,6 +114,11 @@
                 </tbody>
             </table>
         </div>
+        @if($data_penghuni->hasPages())
+        <div class="px-6 py-4 border-t border-gray-100">
+            {{ $data_penghuni->links() }}
+        </div>
+        @endif
     </div>
 </div>
 @endsection

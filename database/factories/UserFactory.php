@@ -27,4 +27,22 @@ class UserFactory extends Factory
     {
         return $this->state(fn () => ['role' => 'admin', 'profil_lengkap' => 1]);
     }
+
+    /**
+     * Akun penyewa dengan identitas lengkap agar lolos validasi pemesanan.
+     */
+    public function completeProfile(string $gender = 'L'): static
+    {
+        return $this->state(fn () => [
+            'nama_lengkap'    => 'Penyewa Test',
+            'nik'             => fake()->unique()->numerify('################'),
+            'no_hp'           => '081234567890',
+            'jenis_kelamin'   => $gender,
+            'status_pengguna' => 'mahasiswa',
+            'universitas'     => 'Universitas Test',
+            'alamat_asal'     => 'Kuningan, Jawa Barat',
+            'foto_ktp'        => 'ktp/foto-ktp.jpg',
+            'profil_lengkap'  => 1,
+        ]);
+    }
 }

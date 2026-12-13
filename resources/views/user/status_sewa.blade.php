@@ -24,7 +24,7 @@
                     @foreach($riwayat as $row)
                     <tr class="hover:bg-gray-50">
                         <td class="p-4 font-bold text-blue-600">#ORD-{{ $row['id_pemesanan'] }}</td>
-                        <td class="p-4 font-semibold">{{ htmlspecialchars($row['kode_kamar']) }}</td>
+                        <td class="p-4 font-semibold">{{ $row['kode_kamar'] }}</td>
                         <td class="p-4">{{ date('d M Y', strtotime($row['tanggal_mulai'])) }}</td>
                         <td class="p-4">
                             <span class="px-2.5 py-1 rounded-full text-xs font-semibold capitalize 
@@ -41,3 +41,4 @@
     </div>
 </div>
 @endsection
+

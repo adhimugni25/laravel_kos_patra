@@ -1,0 +1,47 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #1F3A5F
+skinparam ActivityDiamondBackgroundColor #FDF3E7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam ActivityStartColor #1F3A5F
+skinparam ActivityEndColor #B23A3A
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam NoteBackgroundColor #F1F5F9
+skinparam NoteBorderColor #94A3B8
+
+title Activity Diagram\nPemesanan Kamar oleh Penyewa
+
+start
+:Penyewa membuka halaman detail kamar;
+:Pilih tanggal mulai, lama sewa,\nmetode bayar, dan layanan WiFi;
+:Sistem memeriksa kelengkapan profil dan identitas;
+if (Profil dan identitas lengkap?) then (Tidak)
+  :Alihkan ke halaman Informasi Pribadi;
+  :Penyewa melengkapi data dan foto KTP;
+  stop
+else (Ya)
+endif
+:Sistem memeriksa pemesanan aktif milik penyewa;
+if (Masih ada pemesanan aktif?) then (Ya)
+  :Tampilkan pesan dan arahkan ke Status Sewa;
+  stop
+else (Tidak)
+endif
+:Mulai transaksi dan kunci data kamar;
+if (Kamar tersedia dan jenis kelamin sesuai?) then (Tidak)
+  :Batalkan transaksi;
+  :Tampilkan pesan kesalahan;
+  stop
+else (Ya)
+  :Simpan pemesanan (status: menunggu);
+  :Ubah status kamar menjadi dipesan;
+  :Commit transaksi;
+  :Tampilkan status pemesanan kepada penyewa;
+endif
+stop
+
+@enduml

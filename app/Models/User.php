@@ -44,4 +44,41 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Field identitas yang wajib lengkap sebelum user boleh memesan kamar.
+     *
+     * @return array<string, string>
+     */
+    public static function requiredProfileFields(): array
+    {
+        return [
+            'nama_lengkap'    => 'Nama Lengkap',
+            'nik'             => 'NIK',
+            'no_hp'           => 'No. WhatsApp / HP',
+            'jenis_kelamin'   => 'Jenis Kelamin',
+            'status_pengguna' => 'Status Pengguna',
+            'universitas'     => 'Nama Universitas / Perusahaan',
+            'alamat_asal'     => 'Alamat Asal',
+            'foto_ktp'        => 'Foto KTP',
+        ];
+    }
+
+    public function missingProfileFields(): array
+    {
+        $missing = [];
+
+        foreach (self::requiredProfileFields() as $column => $label) {
+            if (blank($this->{$column})) {
+                $missing[] = $label;
+            }
+        }
+
+        return $missing;
+    }
+
+    public function isProfileComplete(): bool
+    {
+        return $this->missingProfileFields() === [];
+    }
 }

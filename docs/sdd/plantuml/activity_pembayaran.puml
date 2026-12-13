@@ -1,0 +1,46 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #1F3A5F
+skinparam ActivityDiamondBackgroundColor #FDF3E7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam ActivityStartColor #1F3A5F
+skinparam ActivityEndColor #B23A3A
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+
+title Activity Diagram\nPembayaran Tagihan dan Penerbitan Kuitansi
+
+start
+:Penyewa membuka halaman Tagihan;
+:Sistem memuat jadwal tagihan dan status jatuh tempo;
+if (Ada tagihan yang dapat dibayar?) then (Tidak)
+  :Tampilkan pesan tidak ada tagihan terbuka;
+  stop
+else (Ya)
+endif
+:Penyewa dapat mengubah layanan WiFi bulan aktif;
+:Penyewa mengunggah bukti pembayaran;
+:Sistem memvalidasi berkas\n(JPG/PNG/PDF, maksimal 5 MB);
+if (Berkas valid?) then (Tidak)
+  :Tampilkan pesan kesalahan;
+  stop
+else (Ya)
+  :Simpan berkas bukti pembayaran;
+  :Status tagihan menjadi menunggu verifikasi;
+  :Admin memeriksa kesesuaian bukti pembayaran;
+  if (Pembayaran sesuai?) then (Tidak)
+    :Konfirmasi ulang kepada penyewa;
+  else (Ya)
+    :Tandai tagihan lunas;
+    :Terbitkan nomor kuitansi dan token QR;
+    :Buat tagihan periode berikutnya;
+    :Penyewa mengunduh kuitansi (web/PDF);
+    :Admin memverifikasi kuitansi melalui scan QR;
+  endif
+endif
+stop
+
+@enduml

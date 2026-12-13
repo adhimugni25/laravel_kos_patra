@@ -4,124 +4,76 @@
     <meta charset="UTF-8">
     <title>Kuitansi Pembayaran</title>
     <style>
-        @page {
-            margin: 15px;
-        }
+        @page { margin: 10px; }
+        * { box-sizing: border-box; }
         body {
-            font-family: Arial, sans-serif;
+            font-family: DejaVu Sans, Arial, sans-serif;
             margin: 0;
             padding: 0;
-            background-color: #fffdf0;
+            color: #1e293b;
         }
         .container {
             width: 100%;
-            border: 2px solid #000;
-            padding: 25px 30px 20px 30px;
-            box-sizing: border-box;
-            background: #fffdf0;
-            position: relative;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
             overflow: hidden;
         }
-        .header {
-            width: 100%;
-            border-bottom: 2px solid #000;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
-        }
-        .header td {
-            vertical-align: top;
-        }
-        .title {
-            font-size: 26px;
-            font-weight: bold;
-            color: #000;
-            margin: 0;
-            letter-spacing: 2px;
-        }
-        .address {
-            font-size: 11px;
-            margin: 3px 0 0 0;
-        }
-        .receipt-no {
-            font-size: 12px;
-            font-weight: bold;
-            text-align: right;
-        }
-        .content-table {
-            width: 100%;
-            line-height: 1.8;
-            font-size: 13px;
-        }
-        .content-table td {
-            vertical-align: bottom;
-            padding: 2px 0;
-        }
-        .label {
-            width: 140px;
-            font-weight: bold;
-        }
-        .value {
-            border-bottom: 1px dashed #000;
-            padding-left: 8px;
-            font-weight: bold;
-            font-size: 14px;
-        }
-        .footer {
-            width: 100%;
-            margin-top: 15px;
-        }
-        .footer td {
-            vertical-align: top;
-        }
-        .amount-box {
-            margin-top: 10px;
-            border: 2px solid #000;
-            padding: 8px 12px;
-            width: 220px;
-            font-size: 16px;
-            font-weight: bold;
-            background: #fff;
+        .accent { height: 6px; background: #1d4ed8; width: 100%; }
+        .pad { padding: 16px 20px 12px 20px; }
+        table { border-collapse: collapse; }
+        .header td { vertical-align: top; }
+        .logo-badge {
             display: inline-block;
+            width: 34px; height: 34px;
+            background: #1d4ed8; color: #ffffff;
+            text-align: center; line-height: 34px;
+            font-size: 18px; font-weight: bold; border-radius: 8px;
         }
-        .qr-code {
-            margin-top: 10px;
+        .title { font-size: 20px; font-weight: bold; color: #0f172a; letter-spacing: 1px; margin: 0; }
+        .address { font-size: 9px; color: #64748b; margin: 2px 0 0 0; }
+        .badge {
+            display: inline-block; font-size: 9px; font-weight: bold;
+            letter-spacing: 1px; text-transform: uppercase;
+            padding: 4px 10px; border-radius: 10px;
         }
-        .signature {
-            text-align: center;
-            font-size: 12px;
+        .badge-lunas { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .badge-belum { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+        .meta-label { font-size: 8px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 2px 0; font-weight: bold; }
+        .meta-value { font-size: 11px; color: #0f172a; font-weight: bold; margin: 0; }
+        .meta-sub { font-size: 9px; color: #64748b; margin: 1px 0 0 0; }
+        .divider { border-top: 1px solid #e2e8f0; }
+        .detail-table { width: 100%; }
+        .detail-table th {
+            background: #f1f5f9; color: #475569; font-size: 8px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            padding: 7px 10px; text-align: left;
         }
+        .detail-table th.right, .detail-table td.right { text-align: right; }
+        .detail-table td {
+            padding: 8px 10px; font-size: 10px; color: #334155;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .detail-table td.strong { font-weight: bold; color: #0f172a; }
+        .total-row td {
+            background: #eff6ff; padding: 10px;
+            font-size: 9px; text-transform: uppercase;
+            color: #475569; font-weight: bold; border-bottom: none;
+        }
+        .total-amount { font-size: 15px; font-weight: bold; color: #1d4ed8; }
+        .qr-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px; display: inline-block; }
+        .note { font-size: 8px; color: #64748b; margin-top: 2px; }
+        .signature { font-size: 9px; color: #475569; text-align: center; }
+        .signature-space { height: 38px; }
         .signature-line {
-            border-bottom: 1px solid #000;
-            margin-top: 50px;
-            margin-bottom: 5px;
-            width: 180px;
-            margin-left: auto;
-            margin-right: auto;
+            border-top: 1px solid #94a3b8; width: 140px;
+            margin: 0 auto 3px auto; padding-top: 3px;
+            font-size: 9px; font-weight: bold; color: #0f172a;
         }
-        .stamp {
-            position: absolute;
-            bottom: 60px;
-            right: 160px;
-            border: 3px solid #333;
-            padding: 4px 12px;
-            transform: rotate(-15deg);
-            color: #333;
-            font-size: 16px;
-            font-weight: bold;
-            opacity: 0.7;
-            letter-spacing: 1px;
-        }
-        .note {
-            text-align: center;
-            font-size: 9px;
-            color: #666;
-            margin-top: 10px;
-            font-style: italic;
-        }
+        .terbilang { font-size: 9px; font-style: italic; color: #475569; background: #f8fafc; border: 1px dashed #cbd5e1; padding: 6px 10px; border-radius: 6px; }
+        .footer-note { text-align: center; font-size: 7.5px; color: #94a3b8; margin-top: 8px; }
     </style>
 </head>
 <body>
-
     @php
         if (!function_exists('penyebut')) {
             function penyebut($nilai) {
@@ -129,114 +81,169 @@
                 $huruf = array("", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas");
                 $temp = "";
                 if ($nilai < 12) {
-                    $temp = " ". $huruf[$nilai];
-                } else if ($nilai <20) {
-                    $temp = penyebut($nilai - 10). " belas";
-                } else if ($nilai < 100) {
-                    $temp = penyebut($nilai/10)." puluh". penyebut($nilai % 10);
-                } else if ($nilai < 200) {
+                    $temp = " " . $huruf[$nilai];
+                } elseif ($nilai < 20) {
+                    $temp = penyebut($nilai - 10) . " belas";
+                } elseif ($nilai < 100) {
+                    $temp = penyebut($nilai / 10) . " puluh" . penyebut($nilai % 10);
+                } elseif ($nilai < 200) {
                     $temp = " seratus" . penyebut($nilai - 100);
-                } else if ($nilai < 1000) {
-                    $temp = penyebut($nilai/100) . " ratus" . penyebut($nilai % 100);
-                } else if ($nilai < 2000) {
+                } elseif ($nilai < 1000) {
+                    $temp = penyebut($nilai / 100) . " ratus" . penyebut($nilai % 100);
+                } elseif ($nilai < 2000) {
                     $temp = " seribu" . penyebut($nilai - 1000);
-                } else if ($nilai < 1000000) {
-                    $temp = penyebut($nilai/1000) . " ribu" . penyebut($nilai % 1000);
-                } else if ($nilai < 1000000000) {
-                    $temp = penyebut($nilai/1000000) . " juta" . penyebut($nilai % 1000000);
+                } elseif ($nilai < 1000000) {
+                    $temp = penyebut($nilai / 1000) . " ribu" . penyebut($nilai % 1000);
+                } elseif ($nilai < 1000000000) {
+                    $temp = penyebut($nilai / 1000000) . " juta" . penyebut($nilai % 1000000);
                 }
                 return $temp;
             }
         }
-        
+
         if (!function_exists('terbilang')) {
             function terbilang($nilai) {
-                if($nilai<0) {
-                    $hasil = "minus ". trim(penyebut($nilai));
-                } else {
-                    $hasil = trim(penyebut($nilai));
-                }           
+                $hasil = $nilai < 0 ? "minus " . trim(penyebut($nilai)) : trim(penyebut($nilai));
                 return ucwords($hasil) . " Rupiah";
             }
         }
 
         $bulanIndo = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
-        $tglTerbit = date('d', strtotime($pembayaran->tanggal_terbit)) . ' ' . ($bulanIndo[(int)date('n', strtotime($pembayaran->tanggal_terbit))] ?? '') . ' ' . date('Y', strtotime($pembayaran->tanggal_terbit));
+        $tglTerbit = $pembayaran->tanggal_terbit
+            ? date('d', strtotime($pembayaran->tanggal_terbit)) . ' ' . ($bulanIndo[(int) date('n', strtotime($pembayaran->tanggal_terbit))] ?? '') . ' ' . date('Y', strtotime($pembayaran->tanggal_terbit))
+            : date('d') . ' ' . $bulanIndo[(int) date('n')] . ' ' . date('Y');
+        $tglBayar = $pembayaran->tanggal_bayar
+            ? date('d', strtotime($pembayaran->tanggal_bayar)) . ' ' . ($bulanIndo[(int) date('n', strtotime($pembayaran->tanggal_bayar))] ?? '') . ' ' . date('Y', strtotime($pembayaran->tanggal_bayar))
+            : '-';
+        $noKuitansi = $pembayaran->no_kuitansi ?: ('KP-' . date('Ymd') . '-' . $pembayaran->id_pembayaran);
+        $lunas = ($pembayaran->status ?? '') === 'lunas';
+
+        $qrImage = '';
+        if (!empty($pembayaran->qr_token)) {
+            $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=0&data=' . urlencode(url('/kuitansi/verify/' . $pembayaran->qr_token));
+            try {
+                $qrImage = base64_encode(file_get_contents($qrUrl));
+            } catch (\Throwable $e) {
+                $qrImage = '';
+            }
+        }
     @endphp
 
     <div class="container">
-        
-        <table class="header">
-            <tr>
-                <td width="65%">
-                    <h1 class="title">KOS PATRA</h1>
-                    <p class="address">Jln. Cut Nyak Dien, Cijoho Kuningan Jabar</p>
-                </td>
-                <td width="35%" class="receipt-no">
-                    No. {{ $pembayaran->no_kuitansi }}
-                </td>
-            </tr>
-        </table>
+        <div class="accent"></div>
+        <div class="pad">
 
-        <table class="content-table">
-            <tr>
-                <td class="label">Telah terima dari</td>
-                <td width="10">:</td>
-                <td class="value" style="font-size: 16px;">{{ htmlspecialchars($pembayaran->nama_lengkap) }}</td>
-            </tr>
-            <tr>
-                <td class="label">Uang sejumlah</td>
-                <td width="10">:</td>
-                <td class="value" style="font-style: italic; font-size: 13px;"># {{ terbilang($pembayaran->total_tagihan) }} #</td>
-            </tr>
-            <tr>
-                <td class="label">Untuk pembayaran</td>
-                <td width="10">:</td>
-                <td class="value">Sewa Kamar {{ htmlspecialchars($pembayaran->kode_kamar) }} — Bulan {{ $pembayaran->periode_bulan }}/{{ $pembayaran->periode_tahun }}</td>
-            </tr>
-        </table>
+            <!-- Header -->
+            <table class="header" width="100%">
+                <tr>
+                    <td width="62%">
+                        <table>
+                            <tr>
+                                <td style="padding-right:8px;"><span class="logo-badge">KP</span></td>
+                                <td>
+                                    <h1 class="title">KOS PATRA</h1>
+                                    <p class="address">Jln. Cut Nyak Dien, Cijoho, Kuningan, Jawa Barat</p>
+                                    <p class="address">WhatsApp: 0821-1712-5815</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td width="38%" style="text-align:right;">
+                        <span class="badge {{ $lunas ? 'badge-lunas' : 'badge-belum' }}">{{ $lunas ? 'LUNAS' : 'BELUM LUNAS' }}</span>
+                        <p class="meta-label" style="margin-top:6px;">No. Kuitansi</p>
+                        <p class="meta-value">{{ $noKuitansi }}</p>
+                    </td>
+                </tr>
+            </table>
 
-        <table class="footer">
-            <tr>
-                <td width="55%" style="vertical-align: top;">
-                    <div class="amount-box">
-                        Rp. {{ number_format($pembayaran->total_tagihan, 0, ',', '.') }},-
-                    </div>
-                    <div class="qr-code">
-                        @php
-                            $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=' . urlencode(url('/kuitansi/verify/' . $pembayaran->qr_token)) . '&color=000000';
-                            try {
-                                $qrImage = base64_encode(file_get_contents($qrUrl));
-                            } catch (\Exception $e) {
-                                $qrImage = '';
-                            }
-                        @endphp
-                        @if($qrImage)
-                            <img src="data:image/png;base64, {{ $qrImage }}" width="80" height="80" alt="QR Code">
-                        @else
-                            <div style="width:80px;height:80px;border:1px solid #000;text-align:center;line-height:80px;font-size:10px;">QR Code</div>
-                        @endif
-                    </div>
-                </td>
-                <td width="45%" style="vertical-align: top; text-align: right;">
-                    <div class="signature">
+            <div class="divider" style="margin:12px 0;"></div>
+
+            <!-- Meta + QR -->
+            <table width="100%">
+                <tr>
+                    <td width="66%" style="vertical-align:top;">
+                        <table width="100%">
+                            <tr>
+                                <td width="55%" style="padding-bottom:8px;">
+                                    <p class="meta-label">Diterima Dari</p>
+                                    <p class="meta-value">{{ $pembayaran->nama_lengkap ?: '-' }}</p>
+                                    @if(!empty($pembayaran->nik))<p class="meta-sub">NIK: {{ $pembayaran->nik }}</p>@endif
+                                    @if(!empty($pembayaran->no_hp))<p class="meta-sub">HP: {{ $pembayaran->no_hp }}</p>@endif
+                                </td>
+                                <td width="45%" style="padding-bottom:8px;">
+                                    <p class="meta-label">Kamar / Periode</p>
+                                    <p class="meta-value">{{ $pembayaran->kode_kamar ?: '-' }}</p>
+                                    <p class="meta-sub">{{ $bulanIndo[(int) $pembayaran->periode_bulan] ?? '-' }} {{ $pembayaran->periode_tahun }}</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding-bottom:8px;">
+                                    <p class="meta-label">Tanggal Bayar</p>
+                                    <p class="meta-value">{{ $tglBayar }}</p>
+                                </td>
+                                <td style="padding-bottom:8px;">
+                                    <p class="meta-label">Metode Pembayaran</p>
+                                    <p class="meta-value" style="text-transform:capitalize;">{{ str_replace('_', ' ', $pembayaran->metode_bayar ?: 'Transfer') }}</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td width="34%" style="text-align:right; vertical-align:top;">
+                        <div class="qr-box">
+                            @if($qrImage)
+                                <img src="data:image/png;base64,{{ $qrImage }}" width="90" height="90" alt="QR">
+                            @else
+                                <div style="width:90px;height:90px;line-height:90px;text-align:center;font-size:8px;color:#94a3b8;">QR Code</div>
+                            @endif
+                        </div>
+                        <p class="note">Pindai untuk verifikasi</p>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Rincian -->
+            <table class="detail-table">
+                <thead>
+                    <tr>
+                        <th>Deskripsi</th>
+                        <th class="right" style="width:140px;">Jumlah</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Sewa Kamar {{ $pembayaran->kode_kamar ? '(' . $pembayaran->kode_kamar . ')' : '' }}</td>
+                        <td class="right strong">Rp {{ number_format($pembayaran->tagihan_sewa, 0, ',', '.') }}</td>
+                    </tr>
+                    @if(($pembayaran->tagihan_wifi ?? 0) > 0)
+                    <tr>
+                        <td>Langganan WiFi</td>
+                        <td class="right strong">Rp {{ number_format($pembayaran->tagihan_wifi, 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
+                    <tr class="total-row">
+                        <td class="right">Total Dibayar</td>
+                        <td class="right"><span class="total-amount">Rp {{ number_format($pembayaran->total_tagihan, 0, ',', '.') }}</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p class="terbilang"># {{ terbilang($pembayaran->total_tagihan) }} #</p>
+
+            <!-- Signature -->
+            <table width="100%" style="margin-top:14px;">
+                <tr>
+                    <td width="60%" style="vertical-align:bottom;">
+                        <p class="footer-note" style="text-align:left;">Kuitansi ini diterbitkan secara otomatis dan sah sebagai bukti pembayaran yang valid.</p>
+                    </td>
+                    <td width="40%" class="signature">
                         <div>Kuningan, {{ $tglTerbit }}</div>
-                        <div class="signature-line"></div>
-                        <div>Penerima</div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-        
-        <div class="stamp">
-            LUNAS — KOS PATRA
-        </div>
+                        <div class="signature-space"></div>
+                        <div class="signature-line">Admin Kos Patra</div>
+                    </td>
+                </tr>
+            </table>
 
-        <div class="note">
-            Kuitansi ini dicetak secara otomatis dan sah sebagai bukti pembayaran.
         </div>
-
     </div>
-
 </body>
 </html>

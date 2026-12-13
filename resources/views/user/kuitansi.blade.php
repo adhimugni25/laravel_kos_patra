@@ -3,107 +3,163 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kuitansi Pembayaran #{{ $pembayaran->id_pembayaran }}</title>
+    <title>Kuitansi {{ $pembayaran->no_kuitansi ?: '#'.$pembayaran->id_pembayaran }} — Kos Patra</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #eef2f7; }
         @media print {
             body { background-color: #ffffff; }
             .no-print { display: none !important; }
-            .print-border { border: 1px solid #e2e8f0; border-radius: 12px; }
-            .shadow-lg { box-shadow: none !important; }
+            .receipt-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+            @page { margin: 12mm; }
         }
     </style>
 </head>
-<body class="py-10 px-4 md:px-0">
+<body class="py-8 px-4 md:py-12">
+@php
+    $bulanIndo = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
+    $noKuitansi = $pembayaran->no_kuitansi ?: ('KP-' . date('Ymd', strtotime($pembayaran->tanggal_bayar ?? 'now')) . '-' . $pembayaran->id_pembayaran);
+    $tglBayar = $pembayaran->tanggal_bayar ? date('d', strtotime($pembayaran->tanggal_bayar)) . ' ' . ($bulanIndo[(int) date('n', strtotime($pembayaran->tanggal_bayar))] ?? '') . ' ' . date('Y', strtotime($pembayaran->tanggal_bayar)) : '-';
+    $lunas = ($pembayaran->status ?? '') === 'lunas';
+    $verifyUrl = $pembayaran->qr_token ? route('kuitansi.verify.view', $pembayaran->qr_token) : null;
+    $qrString = $verifyUrl ?: ($noKuitansi . ' | Kos Patra');
+    $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=' . urlencode($qrString);
+    // Gunakan tautan PDF publik berbasis token QR agar tetap dapat diunduh oleh pemilik,
+    // admin, maupun siapa pun yang membuka kuitansi dari hasil pindai QR.
+    $pdfUrl = $pembayaran->qr_token
+        ? route('kuitansi.verify', $pembayaran->qr_token)
+        : route('tagihan.kuitansi.pdf', $pembayaran->id_pembayaran);
+    $backUrl = auth()->check() && auth()->user()->role !== 'admin' ? url('tagihan') : url('/');
+@endphp
 
     <!-- Action Buttons (No Print) -->
-    <div class="max-w-2xl mx-auto mb-6 flex justify-between items-center no-print">
-        <a href="{{ url('tagihan') }}" class="text-sm font-bold text-gray-500 hover:text-gray-900 transition-colors flex items-center gap-1">
-            &larr; Kembali
+    <div class="max-w-3xl mx-auto mb-5 flex flex-wrap justify-between items-center gap-3 no-print">
+        <a href="{{ $backUrl }}" class="text-sm font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span> Kembali
         </a>
-        <button onclick="window.print()" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-bold text-sm shadow-sm hover:bg-blue-700 transition-colors flex items-center gap-2">
-            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 8h-1V3H6v5H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zM8 5h8v3H8V5zm8 14H8v-5h8v5zm2-4v-2H6v2H4v-4c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v4h-2z"/><circle cx="18" cy="11.5" r="1"/></svg>
-            Cetak Kuitansi
-        </button>
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-bold text-sm shadow-sm hover:bg-slate-50 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">print</span> Cetak
+            </button>
+            <a href="{{ route('tagihan.kuitansi.pdf', $pembayaran->id_pembayaran) }}"
+               class="bg-blue-600 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-sm hover:bg-blue-700 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">download</span> Unduh PDF
+            </a>
+        </div>
     </div>
 
-    <!-- Receipt Container -->
-    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-lg p-8 md:p-12 print-border">
-        
-        <!-- Header -->
-        <div class="flex justify-between items-start border-b border-gray-100 pb-8 mb-8">
-            <div>
-                <h1 class="text-3xl font-extrabold text-blue-600 tracking-tight">KOS PATRA</h1>
-                <p class="text-xs text-gray-500 mt-1 font-medium">Jl. Patra Kuningan No. 12, Jakarta Selatan</p>
-                <p class="text-xs text-gray-500">Telp: 0821-1712-5815</p>
+    <!-- Receipt Card -->
+    <div class="max-w-3xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden receipt-card">
+
+        <!-- Top accent -->
+        <div class="h-2 w-full bg-gradient-to-r from-blue-600 via-blue-500 to-emerald-500"></div>
+
+        <div class="p-7 md:p-10">
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-start gap-5 pb-7 border-b border-slate-100">
+                <div class="flex items-start gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <span class="material-symbols-outlined text-[26px]">apartment</span>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight leading-none">KOS PATRA</h1>
+                        <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Jln. Cut Nyak Dien, Cijoho, Kuningan, Jawa Barat</p>
+                        <p class="text-[11px] text-slate-500">WhatsApp: 0821-1712-5815</p>
+                    </div>
+                </div>
+                <div class="sm:text-right w-full sm:w-auto">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full {{ $lunas ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                        <span class="material-symbols-outlined text-[14px]">{{ $lunas ? 'verified' : 'schedule' }}</span>
+                        {{ $lunas ? 'Lunas' : 'Belum Lunas' }}
+                    </span>
+                    <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mt-2">No. Kuitansi</p>
+                    <p class="text-sm font-extrabold text-slate-800">{{ $noKuitansi }}</p>
+                </div>
             </div>
-            <div class="text-right">
-                <p class="text-2xl font-black text-emerald-500 uppercase tracking-widest">LUNAS</p>
-                <p class="text-sm font-bold text-gray-800 mt-1">#INV-{{ str_pad($pembayaran->id_pembayaran, 5, '0', STR_PAD_LEFT) }}</p>
-                <p class="text-xs text-gray-500 mt-0.5">{{ date('d F Y, H:i', strtotime($pembayaran->tanggal_bayar)) }}</p>
+
+            <!-- Meta & QR -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 py-7">
+                <div class="sm:col-span-2 grid grid-cols-2 gap-5 text-sm">
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Diterima Dari</p>
+                        <p class="font-bold text-slate-900">{{ $pembayaran->nama_lengkap ?: '-' }}</p>
+                        @if(!empty($pembayaran->nik))
+                            <p class="text-xs text-slate-500 mt-0.5">NIK: {{ $pembayaran->nik }}</p>
+                        @endif
+                        @if(!empty($pembayaran->no_hp))
+                            <p class="text-xs text-slate-500">HP: {{ $pembayaran->no_hp }}</p>
+                        @endif
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Kamar</p>
+                        <p class="font-bold text-slate-900">{{ $pembayaran->kode_kamar ?: '-' }}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Periode {{ $bulanIndo[(int) $pembayaran->periode_bulan] ?? '-' }} {{ $pembayaran->periode_tahun }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tanggal Bayar</p>
+                        <p class="font-semibold text-slate-800">{{ $tglBayar }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Metode Pembayaran</p>
+                        <p class="font-semibold text-slate-800 capitalize">{{ str_replace('_', ' ', $pembayaran->metode_bayar ?: 'Transfer') }}</p>
+                    </div>
+                </div>
+
+                <!-- QR -->
+                <div class="flex sm:justify-end">
+                    <div class="text-center">
+                        <div class="p-2 bg-white border border-slate-200 rounded-2xl shadow-sm inline-block">
+                            <img src="{{ $qrSrc }}" alt="QR verifikasi" class="w-28 h-28" loading="lazy">
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-2 max-w-[7rem] mx-auto leading-snug">Pindai untuk memverifikasi keaslian kuitansi ini.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rincian -->
+            <div class="rounded-2xl border border-slate-100 overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50">
+                            <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Deskripsi</th>
+                            <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-right">Jumlah</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm divide-y divide-slate-100">
+                        <tr>
+                            <td class="px-4 py-3.5 font-semibold text-slate-700">Biaya Sewa Kamar {{ $pembayaran->kode_kamar ? '(' . $pembayaran->kode_kamar . ')' : '' }}</td>
+                            <td class="px-4 py-3.5 text-right font-bold text-slate-900">Rp {{ number_format($pembayaran->tagihan_sewa, 0, ',', '.') }}</td>
+                        </tr>
+                        @if(($pembayaran->tagihan_wifi ?? 0) > 0)
+                        <tr>
+                            <td class="px-4 py-3.5 font-semibold text-slate-700">Langganan WiFi</td>
+                            <td class="px-4 py-3.5 text-right font-bold text-slate-900">Rp {{ number_format($pembayaran->tagihan_wifi, 0, ',', '.') }}</td>
+                        </tr>
+                        @endif
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-blue-50/60">
+                            <td class="px-4 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Total Dibayar</td>
+                            <td class="px-4 py-4 text-right text-xl font-black text-blue-700">Rp {{ number_format($pembayaran->total_tagihan, 0, ',', '.') }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Footer -->
+            <div class="mt-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 pt-6 border-t border-slate-100">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 italic">"Terima kasih telah mempercayakan kenyamanan hunian Anda kepada Kos Patra."</p>
+                    <p class="text-[10px] text-slate-400 mt-1.5">Kuitansi ini diterbitkan secara otomatis dan sah sebagai bukti pembayaran yang valid.</p>
+                </div>
+                <div class="text-center sm:text-right shrink-0">
+                    <p class="text-[11px] text-slate-400">Diterbitkan oleh</p>
+                    <p class="text-sm font-bold text-slate-800">Admin Kos Patra</p>
+                </div>
             </div>
         </div>
-
-        <!-- Info Penerima & QR -->
-        <div class="flex justify-between items-start mb-8">
-            <div>
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Diterima Dari:</p>
-                <p class="text-base font-bold text-gray-900">{{ htmlspecialchars($pembayaran->nama_lengkap) }}</p>
-                <p class="text-sm text-gray-600 mt-1">
-                    Sewa Kamar: <span class="font-bold text-gray-800">{{ htmlspecialchars($pembayaran->kode_kamar) }}</span>
-                </p>
-                <p class="text-sm text-gray-600">
-                    Periode: <span class="font-bold text-gray-800">{{ $pembayaran->periode_bulan }} / {{ $pembayaran->periode_tahun }}</span>
-                </p>
-            </div>
-            
-            <!-- QR Code generated via QRServer API -->
-            <div class="p-2 bg-white border border-gray-200 rounded-xl shadow-sm">
-                @php
-                    $qrData = urlencode("KOS PATRA | LUNAS | INV-" . str_pad($pembayaran->id_pembayaran, 5, '0', STR_PAD_LEFT) . " | " . $pembayaran->nama_lengkap . " | Rp " . number_format($pembayaran->total_tagihan, 0, ',', '.'));
-                @endphp
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data={{ $qrData }}&color=0f172a" alt="QR Code" class="w-24 h-24">
-            </div>
-        </div>
-
-        <!-- Rincian Biaya -->
-        <div class="mb-8">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="border-b-2 border-gray-100">
-                        <th class="py-3 text-xs font-bold text-gray-400 uppercase tracking-widest">Deskripsi Tagihan</th>
-                        <th class="py-3 text-xs font-bold text-gray-400 uppercase tracking-widest text-right">Jumlah</th>
-                    </tr>
-                </thead>
-                <tbody class="text-sm">
-                    <tr class="border-b border-gray-50">
-                        <td class="py-4 font-semibold text-gray-700">Biaya Sewa Kamar ({{ htmlspecialchars($pembayaran->kode_kamar) }})</td>
-                        <td class="py-4 text-right font-bold text-gray-900">Rp {{ number_format($pembayaran->tagihan_sewa, 0, ',', '.') }}</td>
-                    </tr>
-                    @if($pembayaran->tagihan_wifi > 0)
-                    <tr class="border-b border-gray-50">
-                        <td class="py-4 font-semibold text-gray-700">Biaya Tambahan (Langganan WiFi)</td>
-                        <td class="py-4 text-right font-bold text-gray-900">Rp {{ number_format($pembayaran->tagihan_wifi, 0, ',', '.') }}</td>
-                    </tr>
-                    @endif
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td class="py-4 text-right text-sm font-bold text-gray-500 uppercase tracking-widest">Total Bayar</td>
-                        <td class="py-4 text-right text-xl font-black text-blue-600">Rp {{ number_format($pembayaran->total_tagihan, 0, ',', '.') }}</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-
-        <!-- Footer -->
-        <div class="text-center pt-8 border-t border-gray-100">
-            <p class="text-xs font-medium text-gray-500 italic">"Terima kasih telah mempercayakan kenyamanan hunian Anda kepada Kos Patra."</p>
-            <p class="text-[10px] text-gray-400 mt-2">Kuitansi ini dicetak secara otomatis dan sah sebagai bukti pembayaran yang valid.</p>
-        </div>
-
     </div>
 </body>
 </html>

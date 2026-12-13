@@ -1,0 +1,55 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #334155
+  ActorBorderColor #1F3A5F
+  LifeLineBorderColor #94A3B8
+  LifeLineBackgroundColor #F8FAFC
+  ParticipantBorderColor #1F3A5F
+  ParticipantBackgroundColor #F8FAFC
+  GroupBorderColor #B7791F
+}
+autonumber
+
+title Sequence Diagram\nPembayaran Tagihan dan Penerbitan Kuitansi
+
+actor Penyewa
+actor Admin
+control ProfileController
+control "AdminPaymentController" as APC
+control TagihanService
+participant "DomPDF" as PDF
+database MySQL as DB
+
+== Unggah bukti pembayaran ==
+Penyewa -> ProfileController : POST /tagihan/{id}/bayar
+ProfileController -> DB : cek kepemilikan dan status tagihan
+DB --> ProfileController : data tagihan
+alt Tagihan lebih awal belum lunas
+  ProfileController --> Penyewa : redirect + pesan error
+else Tagihan dapat dibayar
+  ProfileController -> DB : UPDATE bukti_bayar
+  ProfileController --> Penyewa : pesan "menunggu verifikasi"
+end
+
+== Verifikasi oleh admin ==
+Admin -> APC : POST /admin/pembayaran/{id}/lunas
+APC -> DB : UPDATE status = lunas,\njumlah_bayar, no_kuitansi, qr_token
+APC -> TagihanService : pastikanTagihanBerikutnya(penghuni)
+TagihanService -> DB : INSERT tagihan periode berikutnya
+APC --> Admin : notifikasi kuitansi terbit
+
+== Unduh dan verifikasi kuitansi ==
+Penyewa -> ProfileController : GET /tagihan/{id}/kuitansi/pdf
+ProfileController -> DB : ambil pembayaran lunas
+DB --> ProfileController : data kuitansi
+ProfileController -> PDF : loadView(pdf_kuitansi)
+PDF --> Penyewa : berkas PDF kuitansi
+Admin -> APC : POST /admin/scan-qr (token / nomor kuitansi)
+APC -> DB : cari qr_token atau no_kuitansi
+DB --> APC : data pembayaran
+APC --> Admin : detail kuitansi terverifikasi
+
+@enduml

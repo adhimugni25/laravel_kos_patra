@@ -1,0 +1,49 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #334155
+  ActorBorderColor #1F3A5F
+  LifeLineBorderColor #94A3B8
+  LifeLineBackgroundColor #F8FAFC
+  ParticipantBorderColor #1F3A5F
+  ParticipantBackgroundColor #F8FAFC
+  GroupBorderColor #B7791F
+}
+autonumber
+
+title Sequence Diagram\nPemesanan Kamar oleh Penyewa
+
+actor Penyewa
+boundary "Halaman Detail Kamar" as V
+control RoomController
+entity User
+database MySQL as DB
+
+Penyewa -> V : Isi form dan klik "Ajukan Pemesanan"
+V -> RoomController : POST /pesan-kamar
+RoomController -> User : missingProfileFields()
+User --> RoomController : daftar field yang belum lengkap
+
+alt Profil belum lengkap
+  RoomController --> V : redirect + pesan error
+  V --> Penyewa : Instruksi melengkapi profil
+else Profil lengkap
+  RoomController -> DB : beginTransaction()
+  RoomController -> DB : SELECT kamar ... FOR UPDATE
+  DB --> RoomController : data kamar
+  alt Kamar tidak tersedia atau gender tidak sesuai
+    RoomController -> DB : rollback()
+    RoomController --> V : redirect + pesan error
+  else Kamar valid
+    RoomController -> RoomController : validasi input
+    RoomController -> DB : INSERT pemesanan (menunggu)
+    RoomController -> DB : UPDATE kamar status = dipesan
+    RoomController -> DB : commit()
+    RoomController --> V : redirect /status-sewa
+    V --> Penyewa : Status pemesanan menunggu verifikasi
+  end
+end
+
+@enduml

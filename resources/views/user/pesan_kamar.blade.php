@@ -50,7 +50,7 @@
 
     <!-- Tombol Kembali -->
     <div class="mb-4">
-        <a href="{{ url('detail_kamar/' . $id_kamar) }}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-semibold text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors shadow-sm">
+        <a href="{{ url('detail-kamar/' . $id_kamar) }}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-semibold text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors shadow-sm">
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
             Kembali ke Detail Kamar
         </a>
@@ -62,17 +62,26 @@
         <span>›</span>
         <a href="{{ url('pilihan-kamar') }}" class="hover:text-blue-600">Pilihan Kamar</a>
         <span>›</span>
-        <a href="{{ url('detail_kamar/' . $id_kamar) }}" class="hover:text-blue-600">Detail Kamar</a>
+        <a href="{{ url('detail-kamar/' . $id_kamar) }}" class="hover:text-blue-600">Detail Kamar</a>
         <span>›</span>
         <span class="text-blue-600 font-semibold">Pemesanan</span>
     </div>
 
     <h1 class="text-2xl font-extrabold text-gray-900 mb-1">Formulir Pemesanan Kamar</h1>
+    @php
+        $genderGedung = strtolower(trim((string) ($kamar['jenis_kelamin'] ?? '')));
+        $genderLabel  = in_array($genderGedung, ['l', 'putra', 'pria', 'laki-laki'], true)
+            ? 'Putra'
+            : (in_array($genderGedung, ['p', 'putri', 'wanita', 'perempuan'], true) ? 'Putri' : 'Umum');
+        $genderBadge = $genderLabel === 'Putra'
+            ? 'bg-blue-50 text-blue-700 border border-blue-200'
+            : ($genderLabel === 'Putri' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-purple-50 text-purple-700 border border-purple-200');
+    @endphp
     <p class="text-sm text-gray-400 mb-8">
-        Kamar <strong class="text-gray-700">{{ htmlspecialchars($kamar['kode_kamar']) }}</strong> — {{ htmlspecialchars($kamar['nama_gedung']) }}
+        Kamar <strong class="text-gray-700">{{ $kamar['kode_kamar'] }}</strong> — {{ $kamar['nama_gedung'] }}
         <!-- Badge Aturan Gedung -->
-        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ml-1 {{ strtolower($kamar['jenis_kelamin']) === 'putra' ? 'bg-blue-50 text-blue-700 border border-blue-200' : (strtolower($kamar['jenis_kelamin']) === 'putri' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-purple-50 text-purple-700 border border-purple-200') }}">
-            Khusus {{ ucfirst(htmlspecialchars($kamar['jenis_kelamin'])) }}
+        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ml-1 {{ $genderBadge }}">
+            Khusus {{ $genderLabel }}
         </span>
     </p>
 
@@ -80,7 +89,7 @@
     <div class="step-bar" id="stepBar">
         <div class="step-item">
             <div class="step-circle active" id="sc1">1</div>
-            <span class="step-label active" id="sl1">Profil & Jadwal</span>
+            <span class="step-label active" id="sl1">Jadwal Sewa</span>
         </div>
         <div class="step-line" id="line1"></div>
         <div class="step-item">
@@ -112,81 +121,23 @@
              STEP 1 — Data Pemesan Lengkap
         ══════════════════════════════════════════ -->
         <div class="step-panel active" id="panel1">
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-6">
-                <h2 class="font-bold text-gray-900 text-base mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-600 text-[20px]">person_pin</span>
-                    Data Identitas Penghuni (Sesuai Database)
-                </h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">Nama Lengkap</label>
-                        <input type="text" name="nama_lengkap" required
-                               value="{{ htmlspecialchars($user['nama_lengkap'] ?? '') }}"
-                               class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">NIK (Nomor Induk Kependudukan)</label>
-                        <input type="text" name="nik" required maxlength="16" placeholder="Masukkan 16 digit NIK"
-                               value="{{ htmlspecialchars($user['nik'] ?? '') }}"
-                               class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">No. WhatsApp / HP</label>
-                        <input type="text" name="no_hp" required placeholder="Contoh: 082117125815"
-                               value="{{ htmlspecialchars($user['no_hp'] ?? '') }}"
-                               class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                    </div>
-                    
-                    <!-- INPUT BARU: JENIS KELAMIN -->
-                    <div>
-                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">Jenis Kelamin</label>
-                        <select name="jenis_kelamin" id="jenis_kelamin" required
-                                class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
-                            <option value="">-- Pilih Jenis Kelamin --</option>
-                            <option value="L" {{ (isset($user['jenis_kelamin']) && ($user['jenis_kelamin'] === 'L' || $user['jenis_kelamin'] === 'Laki-laki')) ? 'selected' : '' }}>Laki-laki</option>
-                            <option value="P" {{ (isset($user['jenis_kelamin']) && ($user['jenis_kelamin'] === 'P' || $user['jenis_kelamin'] === 'Perempuan')) ? 'selected' : '' }}>Perempuan</option>
-                        </select>
-                    </div>
-
-                    <div class="sm:col-span-2">
-                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">Status Pengguna</label>
-                        <select name="status_pengguna" id="status_pengguna" required onchange="toggleCivitasField()"
-                                class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
-                            <option value="mahasiswa" {{ ($user['status_pengguna'] ?? '') === 'mahasiswa' ? 'selected' : '' }}>Mahasiswa</option>
-                            <option value="non_mahasiswa" {{ ($user['status_pengguna'] ?? '') === 'non_mahasiswa' ? 'selected' : '' }}>Pekerja / Non-Mahasiswa</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-2" id="univ_container">
-                        <label id="label_univ" class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">Nama Universitas / Perusahaan</label>
-                        <input type="text" name="universitas" id="universitas" placeholder="Nama Kampus atau Tempat Kerja"
-                               value="{{ htmlspecialchars($user['universitas'] ?? '') }}"
-                               class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">Alamat Asal (Sesuai KTP)</label>
-                        <textarea name="alamat_asal" required rows="2" placeholder="Tuliskan alamat lengkap asal Anda..."
-                                  class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none">{{ htmlspecialchars($user['alamat_asal'] ?? '') }}</textarea>
-                    </div>
-                </div>
-
-                <!-- Input Foto KTP -->
-                <div class="mt-4">
-                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 block">Foto KTP / Kartu Identitas</label>
-                    <div class="upload-zone" id="zoneKtp" onclick="document.getElementById('foto_ktp').click()">
-                        <div id="ktpPlaceholder">
-                            <span class="material-symbols-outlined text-gray-400 text-[32px] mb-1 block">badge</span>
-                            <p class="text-xs font-semibold text-gray-500">Upload Foto KTP Anda</p>
-                            <p class="text-[10px] text-gray-400">Format JPG/PNG (Maks 5MB)</p>
-                        </div>
-                        <div id="ktpPreview" class="hidden">
-                            <span class="material-symbols-outlined text-green-500 text-[28px] mb-1 block">check_circle</span>
-                            <p class="text-xs font-bold text-green-700" id="ktpFilename">—</p>
+            <!-- Ringkasan identitas dari menu Informasi Pribadi -->
+            <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 mb-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-blue-600 text-[22px]">verified_user</span>
+                        <div>
+                            <p class="text-sm font-bold text-blue-900">Identitas Anda sudah lengkap</p>
+                            <p class="text-xs text-blue-700 mt-0.5">
+                                {{ $user['nama_lengkap'] ?? '-' }} &bull; NIK {{ $user['nik'] ?? '-' }} &bull;
+                                {{ ($user['jenis_kelamin'] ?? '') === 'P' ? 'Perempuan' : 'Laki-laki' }}
+                            </p>
+                            <p class="text-[11px] text-blue-600 mt-1">{{ $user['no_hp'] ?? '-' }} &bull; {{ $user['universitas'] ?? '-' }}</p>
                         </div>
                     </div>
-                    <input type="file" id="foto_ktp" name="foto_ktp" accept=".jpg,.jpeg,.png" class="hidden" onchange="previewKtp(this)">
-                    <?php if(!empty($user['foto_ktp'])): ?>
-                        <p class="text-[11px] text-blue-600 mt-1 italic">✓ KTP Anda sudah tersimpan di sistem sebelumnya.</p>
-                    <?php endif; ?>
+                    <a href="{{ route('profil') }}" class="inline-flex items-center justify-center gap-1 text-xs font-bold text-blue-700 bg-white border border-blue-200 px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors shrink-0">
+                        <span class="material-symbols-outlined text-[16px]">edit</span> Ubah di Profil
+                    </a>
                 </div>
             </div>
 
@@ -226,7 +177,7 @@
                     <span class="material-symbols-outlined text-blue-600 text-[20px]">notes</span>
                     Catatan Tambahan <span class="text-gray-400 font-normal text-xs">(opsional)</span>
                 </h2>
-                <textarea name="catatan_penyewa" rows="3" placeholder="Misal: saya membawa kendaraan roda dua, rencana pindahan sore hari, dll."
+                <textarea name="catatan_penyewa" rows="3" maxlength="1000" placeholder="Misal: saya membawa kendaraan roda dua, rencana pindahan sore hari, dll."
                           class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none"></textarea>
             </div>
 
@@ -434,7 +385,7 @@
                 <div class="space-y-3 text-sm">
                     <div class="flex justify-between py-2 border-b border-gray-100">
                         <span class="text-gray-500">Kamar Rekomendasi</span>
-                        <span class="font-bold text-gray-900">{{ htmlspecialchars($kamar['kode_kamar']) }} — {{ htmlspecialchars($kamar['nama_gedung']) }}</span>
+                        <span class="font-bold text-gray-900">{{ $kamar['kode_kamar'] }} — {{ $kamar['nama_gedung'] }}</span>
                     </div>
                     <div class="flex justify-between py-2 border-b border-gray-100">
                         <span class="text-gray-500">Nama Penghuni</span>
@@ -471,7 +422,7 @@
             <label class="flex items-start gap-3 mb-6 cursor-pointer">
                 <input type="checkbox" id="cbSetuju" class="mt-0.5 w-4 h-4 accent-blue-600" required>
                 <span class="text-sm text-gray-600">
-                    Saya menyatakan semua data identitas yang dimasukkan sudah valid sesuai dengan database sistem Kosan Patra.
+                    Saya menyatakan data identitas pada Informasi Pribadi sudah benar dan valid, serta menyetujui pemesanan kamar ini sesuai jadwal yang dipilih.
                 </span>
             </label>
 
@@ -502,21 +453,6 @@ let selectedEwallet = null;
 const hargaSewa = {{ $harga_sewa }};
 const hargaWifi = {{ $harga_wifi }};
 
-// Dynamically handle label text switching
-function toggleCivitasField() {
-    const status = document.getElementById('status_pengguna').value;
-    const label = document.getElementById('label_univ');
-    const input = document.getElementById('universitas');
-    if (status === 'mahasiswa') {
-        label.textContent = "Nama Universitas / Perguruan Tinggi";
-        input.placeholder = "Contoh: Universitas Diponegoro";
-    } else {
-        label.textContent = "Nama Perusahaan / Bidang Pekerjaan";
-        input.placeholder = "Contoh: PT. Adhi Karya (Persero) / Wirausaha";
-    }
-}
-document.addEventListener("DOMContentLoaded", toggleCivitasField);
-
 // ── Step Navigation ───────────────────────────────────
 function nextStep(step) {
     if (step > currentStep && !validateStep(currentStep)) return;
@@ -544,30 +480,9 @@ function nextStep(step) {
 
 function validateStep(step) {
     if (step === 1) {
-        const nama = document.querySelector('[name=nama_lengkap]').value.trim();
-        const nik  = document.querySelector('[name=nik]').value.trim();
-        const hp   = document.querySelector('[name=no_hp]').value.trim();
-        const jk   = document.getElementById('jenis_kelamin').value; // Ambil nilai gender
-        const tgl  = document.getElementById('tgl_mulai').value;
-        const alamat = document.querySelector('[name=alamat_asal]').value.trim();
-        
-        if (!nama || !nik || !hp || !jk || !tgl || !alamat) { 
-            alert('Harap lengkapi semua data wajib pada kolom identitas database.'); 
-            return false; 
-        }
-        if (nik.length < 16) {
-            alert('Nomor NIK harus berjumlah 16 digit sesuai ketentuan.');
-            return false;
-        }
-
-        // VALIDASI CERDAS: Aturan Gedung vs Jenis Kelamin Pendaftar
-        const aturanGedung = "{{ strtolower($kamar['jenis_kelamin']) }}";
-        if (aturanGedung === 'putra' && jk === 'P') {
-            alert('Maaf, kamar ini berada di Gedung Khusus Putra. Jenis kelamin Anda tidak sesuai.');
-            return false;
-        }
-        if (aturanGedung === 'putri' && jk === 'L') {
-            alert('Maaf, kamar ini berada di Gedung Khusus Putri. Jenis kelamin Anda tidak sesuai.');
+        const tgl = document.getElementById('tgl_mulai').value;
+        if (!tgl) {
+            alert('Pilih tanggal mulai masuk terlebih dahulu.');
             return false;
         }
     }
@@ -576,15 +491,6 @@ function validateStep(step) {
         if (!file) { alert('Harap lampirkan foto/berkas bukti pembayaran.'); return false; }
     }
     return true;
-}
-
-// Preview Upload KTP
-function previewKtp(input) {
-    const file = input.files[0];
-    if (!file) return;
-    document.getElementById('ktpPlaceholder').classList.add('hidden');
-    document.getElementById('ktpPreview').classList.remove('hidden');
-    document.getElementById('ktpFilename').textContent = file.name;
 }
 
 // ── Tanggal Keluar Preview ────────────────────────────
@@ -714,11 +620,11 @@ function goToConfirm() {
     const tgl    = document.getElementById('tgl_mulai').value;
     const tglFmt = tgl ? new Date(tgl).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}) : '—';
     const metode = activePayTab === 'transfer' ? 'Transfer ' + selectedBank.bank : 'E-Wallet — ' + (selectedEwallet?.nama || '—');
-    const jkFmt  = document.getElementById('jenis_kelamin').value === 'L' ? 'Laki-laki' : 'Perempuan';
+    const jkFmt  = '{{ ($user['jenis_kelamin'] ?? '') === 'P' ? 'Perempuan' : 'Laki-laki' }}';
 
-    document.getElementById('sum_nama').textContent      = document.querySelector('[name=nama_lengkap]').value;
-    document.getElementById('sum_nik').textContent       = document.querySelector('[name=nik]').value;
-    document.getElementById('sum_jk').textContent        = jkFmt; // Tampilkan di konfirmasi
+    document.getElementById('sum_nama').textContent      = @json($user['nama_lengkap'] ?? '-');
+    document.getElementById('sum_nik').textContent       = @json($user['nik'] ?? '-');
+    document.getElementById('sum_jk').textContent        = jkFmt;
     document.getElementById('sum_tgl_masuk').textContent = tglFmt;
     document.getElementById('sum_wifi').textContent      = wifiAktif ? '✓ Aktif (+ ' + fmt(hargaWifi) + '/bln)' : '✗ Tidak Diaktifkan';
     document.getElementById('sum_wifi').className        = wifiAktif ? 'font-bold text-blue-600' : 'font-bold text-gray-400';
@@ -739,3 +645,4 @@ document.getElementById('formPesan').addEventListener('submit', function(e) {
 });
 </script>
 @endsection
+

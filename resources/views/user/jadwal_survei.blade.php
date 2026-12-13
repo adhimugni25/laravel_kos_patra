@@ -22,7 +22,7 @@
                 </div>
                 <div>
                     <h3 class="font-bold text-gray-900">Jadwal Survei</h3>
-                    <p class="text-xs text-gray-500">Diajukan oleh: {{ htmlspecialchars($row['nama_pendaftar']) }}</p>
+                    <p class="text-xs text-gray-500">Diajukan oleh: {{ $row['nama_pendaftar'] }}</p>
                 </div>
                 <div class="grid grid-cols-2 bg-gray-50 p-3 rounded-xl text-xs">
                     <div><span class="block text-gray-400">Tanggal</span><span class="font-semibold">{{ date('d M Y', strtotime($row['tanggal_survei'])) }}</span></div>
@@ -33,3 +33,4 @@
     </div>
 </div>
 @endsection
+

@@ -34,7 +34,8 @@
                     @php $ktp = $data->foto_ktp ?? '' @endphp
                     @if($ktp)
                     <div class="group relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50 cursor-pointer" onclick="openModal('{{ asset($ktp) }}')">
-                        <img src="{{ asset($ktp) }}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" alt="KTP">
+                        <img src="{{ asset($ktp) }}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" alt="KTP" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                        <div style="display:none" class="items-center justify-center h-48 text-gray-500 text-sm p-4 text-center">Gambar KTP tidak dapat dimuat. <a href="{{ asset($ktp) }}" target="_blank" class="text-blue-600 underline ml-1">Buka file</a></div>
                         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-medium">Perbesar Gambar</div>
                     </div>
                     @else
@@ -43,10 +44,22 @@
                 </div>
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                     <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Bukti Transfer Bank</span>
-                    @php $bukti = (isset($data->bukti_bayar) ? $data->bukti_bayar : '') @endphp
-                    @if($bukti)
+                    @php
+                        $bukti = $data->bukti_bayar ?? '';
+                        $buktiIsPdf = $bukti && strtolower(pathinfo($bukti, PATHINFO_EXTENSION)) === 'pdf';
+                    @endphp
+                    @if($bukti && $buktiIsPdf)
+                        <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 h-48 flex flex-col items-center justify-center text-center">
+                            <span class="material-symbols-outlined text-rose-500 text-[40px]">picture_as_pdf</span>
+                            <p class="text-xs font-semibold text-gray-600 mt-2">Bukti pembayaran berupa PDF</p>
+                            <a href="{{ asset($bukti) }}" target="_blank" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline">
+                                <span class="material-symbols-outlined text-[16px]">open_in_new</span> Buka dokumen
+                            </a>
+                        </div>
+                    @elseif($bukti)
                     <div class="group relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50 cursor-pointer" onclick="openModal('{{ asset($bukti) }}')">
-                        <img src="{{ asset($bukti) }}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" alt="Bukti Transfer">
+                        <img src="{{ asset($bukti) }}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" alt="Bukti Transfer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                        <div style="display:none" class="items-center justify-center h-48 text-gray-500 text-sm p-4 text-center">Gambar bukti tidak dapat dimuat. <a href="{{ asset($bukti) }}" target="_blank" class="text-blue-600 underline ml-1">Buka file</a></div>
                         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-medium">Perbesar Gambar</div>
                     </div>
                     @else
@@ -70,6 +83,7 @@
                 <input type="hidden" name="catatan_admin" class="catatan-tolak">
             </form>
 
+            @if($data->status_pemesanan === 'menunggu')
             <div class="space-y-4 pt-2">
                 <div>
                     <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Catatan Admin (Opsional)</label>
@@ -85,6 +99,16 @@
                     </button>
                 </div>
             </div>
+            @else
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Status Pemesanan</p>
+                <p class="text-sm font-bold text-slate-800 mt-1">{{ ucfirst($data->status_pemesanan) }}</p>
+                @if(!empty($data->catatan_admin))
+                    <p class="text-xs text-slate-500 mt-2">Catatan admin: {{ $data->catatan_admin }}</p>
+                @endif
+                <p class="text-[11px] text-slate-400 mt-2">Pemesanan ini sudah diproses sehingga tombol validasi tidak ditampilkan.</p>
+            </div>
+            @endif
         </div>
     </div>
 </div>

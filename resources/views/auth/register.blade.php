@@ -14,10 +14,10 @@
         <h4 class="text-center mb-4">Buat Akun Baru</h4>
 
         @if (session('error'))
-            <div class="alert alert-danger" role="alert">{!! session('error') !!}</div>
+            <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
         @endif
         @if (session('success'))
-            <div class="alert alert-success" role="alert">{!! session('success') !!}</div>
+            <div class="alert alert-success" role="alert">{{ session('success') }}</div>
         @endif
         @if ($errors->any())
             <div class="alert alert-danger">
@@ -52,11 +52,13 @@
             <button type="submit" class="btn btn-primary-custom w-100 mb-3">Daftar Sekarang</button>
         </form>
 
-        <div class="auth-divider">ATAU</div>
-        <button type="button" id="btn-google" class="btn btn-google w-100 mb-3">
-            <img src="https://www.svgrepo.com/show/475656/google-color.svg" width="20" alt="Logo Google">
-            Daftar dengan Google
-        </button>
+        @if(config('services.google.client_id') && config('services.google.client_secret'))
+            <div class="auth-divider">ATAU</div>
+            <a href="{{ route('auth.google') }}" class="btn btn-google w-100 mb-3 d-flex align-items-center justify-content-center gap-2">
+                <img src="https://www.svgrepo.com/show/475656/google-color.svg" width="20" alt="Logo Google">
+                @yield('google_btn_text', 'Daftar dengan Google')
+            </a>
+        @endif
 
         <p class="text-center text-muted mb-0">Sudah punya akun? <a href="{{ url('/login') }}"
                 class="text-decoration-none">Masuk di sini</a></p>

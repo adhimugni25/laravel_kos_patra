@@ -90,4 +90,27 @@ class HomeController extends Controller
     {
         return view('user.bantuan');
     }
+
+    public function about()
+    {
+        $info = [
+            'nama'      => 'Kos Patra',
+            'versi'     => '2.0',
+            'platform'  => 'Laravel ' . app()->version() . ' / PHP ' . PHP_VERSION,
+            'alamat'    => 'Jln. Cut Nyak Dien, Cijoho, Kuningan, Jawa Barat',
+            'whatsapp'  => '0821-1712-5815',
+            'email'     => 'admin@kosanpatra.test',
+        ];
+
+        $fitur = [
+            ['icon' => 'search',            'judul' => 'Pencarian & Detail Kamar', 'deskripsi' => 'Lihat ketersediaan kamar, fasilitas, harga, dan aturan gedung secara transparan.'],
+            ['icon' => 'event_available',   'judul' => 'Jadwal Survei',            'deskripsi' => 'Ajukan jadwal kunjungan dan pantau status persetujuannya.'],
+            ['icon' => 'assignment_ind',    'judul' => 'Pemesanan Online',         'deskripsi' => 'Pesan kamar setelah identitas lengkap, lengkap dengan bukti pembayaran.'],
+            ['icon' => 'receipt_long',      'judul' => 'Kuitansi Digital',         'deskripsi' => 'Kuitansi dapat dilihat dan diunduh dalam format PDF serta diverifikasi lewat QR.'],
+            ['icon' => 'admin_panel_settings', 'judul' => 'Panel Admin',           'deskripsi' => 'Kelola kamar, penghuni, pembayaran, pemesanan, dan survei dalam satu tempat.'],
+            ['icon' => 'verified_user',     'judul' => 'Keamanan Akun',            'deskripsi' => 'Pembatasan percobaan login, validasi input, dan kontrol akses berbasis peran.'],
+        ];
+
+        return view('user.about', compact('info', 'fitur'));
+    }
 }

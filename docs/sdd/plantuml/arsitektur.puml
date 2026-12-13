@@ -1,0 +1,65 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor #F8FAFC
+  BorderColor #1F3A5F
+  ArrowColor #334155
+}
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+}
+skinparam database {
+  BackgroundColor #EEF4FB
+  BorderColor #3B6E9E
+}
+skinparam cloud {
+  BackgroundColor #FDF3E7
+  BorderColor #B7791F
+}
+
+title Rancangan Arsitektur Sistem\nAplikasi Kos Patra
+
+actor "Pengunjung / Penyewa" as Penyewa
+actor "Admin" as Admin
+
+node "Perangkat Pengguna" {
+  component "Browser\n(HTML, CSS, JavaScript)" as Browser
+}
+
+node "Server Aplikasi\nApache + PHP 8.2" {
+  component "Laravel 12\nRouting & Middleware\n(auth, role:admin)" as Router
+  component "Autentikasi\n(local + Google OAuth)" as Auth
+  component "Controller Penyewa\nHome, Room, Profile, Survei" as CUser
+  component "Controller Admin\nDashboard, Room, Booking,\nPayment, Tagihan, Setting" as CAdmin
+  component "TagihanService\njatuh tempo & siklus tagihan" as Service
+  component "Blade View + DomPDF\nhalaman & kuitansi PDF" as View
+}
+
+database "MySQL 8\nbasis data kos_patra" as DB
+node "Penyimpanan Berkas\nstorage/app/public" as Storage
+cloud "Google Identity\nOAuth 2.0" as Google
+
+Penyewa --> Browser
+Admin --> Browser
+Browser --> Router : HTTPS
+Router --> Auth
+Router --> CUser
+Router --> CAdmin
+CUser --> Service
+CAdmin --> Service
+CUser --> View
+CAdmin --> View
+Auth --> DB
+Auth --> Google
+CUser --> DB
+CAdmin --> DB
+Service --> DB
+CUser --> Storage : foto KTP,\nbukti bayar
+CAdmin --> Storage
+View --> Browser : HTML / PDF
+
+@enduml

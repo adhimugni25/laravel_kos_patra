@@ -74,10 +74,37 @@ $bulan_indo = [1=>'Januari','Februari','Maret','April','Mei','Juni','Juli','Agus
         </div>
     </div>
 
+    <!-- Filter -->
+    <form method="GET" action="{{ route('admin.pembayaran') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-5 flex flex-col md:flex-row gap-2 no-print">
+        <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
+            <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama, kamar, atau no kuitansi..."
+                class="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+        </div>
+        <select name="status" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
+            <option value="">Semua Status</option>
+            <option value="lunas" {{ $status === 'lunas' ? 'selected' : '' }}>Lunas</option>
+            <option value="belum_lunas" {{ $status === 'belum_lunas' ? 'selected' : '' }}>Belum Lunas</option>
+        </select>
+        <select name="bulan" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
+            <option value="">Semua Bulan</option>
+            @foreach($bulan_indo as $num => $nama)
+                <option value="{{ $num }}" {{ (string) $bulan === (string) $num ? 'selected' : '' }}>{{ $nama }}</option>
+            @endforeach
+        </select>
+        <select name="tahun" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
+            <option value="">Semua Tahun</option>
+            @foreach($tahun_list as $th)
+                <option value="{{ $th }}" {{ (string) $tahun === (string) $th ? 'selected' : '' }}>{{ $th }}</option>
+            @endforeach
+        </select>
+        <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">Filter</button>
+    </form>
+
     <!-- Tabel Pembayaran -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse" id="tabelPembayaran">
+            <table class="w-full text-left border-collapse whitespace-nowrap" id="tabelPembayaran">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100 text-gray-500 uppercase text-xs tracking-wider">
                         <th class="p-4 font-semibold">ID Transaksi</th>
@@ -89,6 +116,7 @@ $bulan_indo = [1=>'Januari','Februari','Maret','April','Mei','Juni','Juli','Agus
                         <th class="p-4 font-semibold">Metode</th>
                         <th class="p-4 font-semibold">Tgl Bayar</th>
                         <th class="p-4 font-semibold">Status</th>
+                        <th class="p-4 font-semibold text-center no-print">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-sm text-gray-700">
@@ -114,15 +142,35 @@ $bulan_indo = [1=>'Januari','Februari','Maret','April','Mei','Juni','Juli','Agus
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Belum Lunas</span>
                             @endif
                         </td>
+                        <td class="p-4 text-center no-print">
+                            <div class="flex items-center justify-center gap-2">
+                                @if($b->bukti_bayar)
+                                    <a href="{{ asset('storage/' . ltrim($b->bukti_bayar, '/')) }}" target="_blank" class="text-xs font-bold text-blue-600 hover:underline">Bukti</a>
+                                @endif
+                                @if($b->status !== 'lunas')
+                                    <form method="POST" action="{{ route('admin.pembayaran.lunas', $b->id_pembayaran) }}" onsubmit="return confirm('Tandai pembayaran ini sebagai lunas?')">
+                                        @csrf
+                                        <button type="submit" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 transition">Tandai Lunas</button>
+                                    </form>
+                                @elseif($b->qr_token)
+                                    <a href="{{ route('kuitansi.verify.view', $b->qr_token) }}" target="_blank" class="text-xs font-bold text-emerald-600 hover:underline">Kuitansi</a>
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="9" class="p-8 text-center text-gray-500">Belum ada riwayat transaksi pembayaran masuk.</td>
+                        <td colspan="10" class="p-8 text-center text-gray-500">Belum ada riwayat transaksi pembayaran yang cocok.</td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        @if($data_bayar->hasPages())
+        <div class="px-6 py-4 border-t border-gray-100 no-print">
+            {{ $data_bayar->links() }}
+        </div>
+        @endif
     </div>
 
 </div>

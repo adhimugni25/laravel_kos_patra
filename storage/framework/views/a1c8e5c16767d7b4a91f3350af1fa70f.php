@@ -12,10 +12,10 @@
         <h4 class="text-center mb-4">Selamat Datang Kembali</h4>
 
         <?php if(session('error')): ?>
-            <div class="alert alert-danger" role="alert"><?php echo session('error'); ?></div>
+            <div class="alert alert-danger" role="alert"><?php echo e(session('error')); ?></div>
         <?php endif; ?>
         <?php if(session('success')): ?>
-            <div class="alert alert-success" role="alert"><?php echo session('success'); ?></div>
+            <div class="alert alert-success" role="alert"><?php echo e(session('success')); ?></div>
         <?php endif; ?>
         <?php if($errors->any()): ?>
             <div class="alert alert-danger">
@@ -42,11 +42,13 @@
             <button type="submit" class="btn btn-primary-custom w-100 mb-3">Masuk</button>
         </form>
 
-        <div class="auth-divider">ATAU</div>
-        <button type="button" id="btn-google" class="btn btn-google w-100 mb-3">
-            <img src="https://www.svgrepo.com/show/475656/google-color.svg" width="20" alt="Logo Google">
-            Masuk dengan Google
-        </button>
+        <?php if(config('services.google.client_id') && config('services.google.client_secret')): ?>
+            <div class="auth-divider">ATAU</div>
+            <a href="<?php echo e(route('auth.google')); ?>" class="btn btn-google w-100 mb-3 d-flex align-items-center justify-content-center gap-2">
+                <img src="https://www.svgrepo.com/show/475656/google-color.svg" width="20" alt="Logo Google">
+                <?php echo $__env->yieldContent('google_btn_text', 'Masuk dengan Google'); ?>
+            </a>
+        <?php endif; ?>
 
         <p class="text-center text-muted mb-0">
             Belum punya akun? <a href="<?php echo e(url('/register')); ?>" class="text-decoration-none">Daftar sekarang</a>

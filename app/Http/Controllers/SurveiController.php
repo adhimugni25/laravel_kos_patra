@@ -43,10 +43,11 @@ class SurveiController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nama'     => 'required|string|max:255',
+            'nama'     => 'required|string|max:100',
             'whatsapp' => 'required|string|max:20',
             'tanggal'  => 'required|date|after_or_equal:today',
-            'jam'      => 'required|string',
+            'jam'      => 'required|date_format:H:i',
+            'catatan'  => 'nullable|string|max:1000',
         ]);
 
         $whatsapp = $request->whatsapp;
@@ -70,10 +71,12 @@ class SurveiController extends Controller
             return redirect()->route('survei.create')
                 ->with('alert_type', 'sukses')
                 ->with('alert_message', 'Jadwal survei Anda berhasil disimpan! Admin kami akan segera menghubungi Anda.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            report($e);
             return redirect()->route('survei.create')
+                ->withInput()
                 ->with('alert_type', 'gagal')
-                ->with('alert_message', 'Gagal menyimpan jadwal: ' . $e->getMessage());
+                ->with('alert_message', 'Jadwal survei gagal disimpan. Silakan coba lagi atau hubungi admin.');
         }
     }
 }

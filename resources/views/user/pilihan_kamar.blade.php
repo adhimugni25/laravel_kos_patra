@@ -159,7 +159,7 @@
             @if (empty($rooms))
                 <div class="col-span-full text-center py-16 bg-white border border-gray-200 rounded-2xl">
                     <span class="material-symbols-outlined text-gray-300 text-[48px] mb-2">inventory_2</span>
-                    <p class="text-gray-500 font-medium">Tidak ada data kamar di database.</p>
+                    <p class="text-gray-500 font-medium">Tidak ada kamar yang tersedia saat ini.</p>
                 </div>
             @endif
 

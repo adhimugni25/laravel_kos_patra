@@ -121,9 +121,9 @@ $sapaan = ($jam >= 5 && $jam < 12) ? 'Selamat Pagi' : (($jam >= 12 && $jam < 15)
                                                 {{ $inisial }}
                                             </div>
                                             <div>
-                                                <p class="font-bold text-slate-800 text-sm">{{ htmlspecialchars($row->nama_lengkap) }}</p>
+                                                <p class="font-bold text-slate-800 text-sm">{{ $row->nama_lengkap }}</p>
                                                 <div class="flex items-center gap-1.5 mt-1">
-                                                    <span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider">KAMAR {{ htmlspecialchars($row->kode_kamar) }}</span>
+                                                    <span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider">KAMAR {{ $row->kode_kamar }}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -171,17 +171,22 @@ $sapaan = ($jam >= 5 && $jam < 12) ? 'Selamat Pagi' : (($jam >= 12 && $jam < 15)
                                     $inisial_survei = strtoupper(substr($row_survei->nama_pendaftar, 0, 1));
                                     $tgl_survei = date('d M Y', strtotime($row_survei->tanggal_survei));
                                     $jam_survei = date('H:i', strtotime($row_survei->jam_survei));
-                                    
+
+                                    $waSurvei = preg_replace('/\D+/', '', (string) $row_survei->no_whatsapp);
+                                    if (str_starts_with($waSurvei, '0')) {
+                                        $waSurvei = '62' . substr($waSurvei, 1);
+                                    }
+
                                     $surveiData = [
                                         'id' => $row_survei->id_survei,
                                         'nama' => $row_survei->nama_pendaftar,
-                                        'wa' => $row_survei->no_whatsapp,
+                                        'wa' => $waSurvei,
                                         'tanggal' => $tgl_survei,
                                         'jam' => $jam_survei,
                                         'catatan' => !empty($row_survei->catatan) ? $row_survei->catatan : 'Tidak ada catatan tambahan.',
                                         'dibuat' => date('d M Y, H:i', strtotime($row_survei->created_at))
                                     ];
-                                    $surveiJson = htmlspecialchars(json_encode($surveiData), ENT_QUOTES, 'UTF-8');
+                                    $surveiJson = json_encode($surveiData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
                                 @endphp
                                 <div class="group p-4 bg-slate-50 border border-slate-100 rounded-xl hover:bg-white hover:border-emerald-200 hover:shadow-md transition-all">
                                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -192,7 +197,7 @@ $sapaan = ($jam >= 5 && $jam < 12) ? 'Selamat Pagi' : (($jam >= 12 && $jam < 15)
                                                 {{ $inisial_survei }}
                                             </div>
                                             <div class="flex-1">
-                                                <p class="font-bold text-slate-800 text-sm truncate">{{ htmlspecialchars($row_survei->nama_pendaftar) }}</p>
+                                                <p class="font-bold text-slate-800 text-sm truncate">{{ $row_survei->nama_pendaftar }}</p>
                                                 <div class="flex items-center gap-2 mt-1">
                                                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
                                                         <span class="material-symbols-outlined text-[13px]">event</span>
@@ -293,9 +298,9 @@ $sapaan = ($jam >= 5 && $jam < 12) ? 'Selamat Pagi' : (($jam >= 12 && $jam < 15)
                 <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
                 Hubungi WA
             </a>
-            <form id="formSelesaiSurvei" action="" method="POST" class="flex-1">
+            <form id="formSelesaiSurvei" action="{{ url('admin/survei') }}" method="POST" class="flex-1" onsubmit="return confirm('Tandai jadwal survei ini sebagai selesai?')">
                 @csrf
-                <button type="button" class="w-full inline-flex justify-center items-center gap-1.5 bg-emerald-600 border border-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors shadow-sm">
+                <button type="submit" class="w-full inline-flex justify-center items-center gap-1.5 bg-emerald-600 border border-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors shadow-sm">
                     <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
                     Tandai Selesai
                 </button>

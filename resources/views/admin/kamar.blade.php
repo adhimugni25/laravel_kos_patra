@@ -4,7 +4,7 @@
 @section('content')
 @php
 $denah = [];
-foreach ($data_kamar as $k) {
+foreach ($semua_kamar as $k) {
     $denah[$k->nama_gedung ?: 'Tanpa Gedung'][$k->lantai][] = $k;
 }
 @endphp
@@ -16,14 +16,29 @@ foreach ($data_kamar as $k) {
             <h1 class="text-2xl font-bold text-gray-800">Manajemen Kamar</h1>
             <p class="text-sm text-gray-500 mt-1">Pantau ketersediaan dan kelola data kamar kos.</p>
         </div>
-        <div class="flex items-center gap-3">
-            <div class="relative">
-                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
-                <input type="text" id="searchInput" onkeyup="filterKamar()" placeholder="Cari Kode Kamar..."
-                    class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm w-full sm:w-64">
-            </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+            <form method="GET" action="{{ route('admin.kamar') }}" class="flex flex-col sm:flex-row gap-2 w-full">
+                <div class="relative flex-1 sm:flex-none">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
+                    <input type="text" name="q" value="{{ $q }}" placeholder="Cari kode / gedung / penghuni..."
+                        class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm w-full sm:w-60">
+                </div>
+                <select name="status" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
+                    <option value="">Semua Status</option>
+                    @foreach(['tersedia' => 'Tersedia', 'dipesan' => 'Dipesan', 'ditempati' => 'Ditempati', 'maintenance' => 'Maintenance'] as $val => $label)
+                        <option value="{{ $val }}" {{ $status === $val ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <select name="gedung" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
+                    <option value="">Semua Gedung</option>
+                    @foreach($gedung_list as $g)
+                        <option value="{{ $g->id_gedung }}" {{ (string) $gedung === (string) $g->id_gedung ? 'selected' : '' }}>{{ $g->nama_gedung }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition">Filter</button>
+            </form>
             <a href="{{ url('admin/kamar/tambah') }}"
-                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-1 shrink-0">
+                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition flex items-center justify-center gap-1 shrink-0">
                 <span class="material-symbols-outlined text-[18px]">add</span> Tambah Kamar
             </a>
         </div>
@@ -143,24 +158,21 @@ foreach ($data_kamar as $k) {
                         </td>
                     </tr>
                     @endforeach
+                    @if($data_kamar->isEmpty())
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-gray-500">Tidak ada kamar yang cocok dengan pencarian/filter.</td>
+                    </tr>
+                    @endif
                 </tbody>
             </table>
         </div>
+        @if($data_kamar->hasPages())
+        <div class="px-6 py-4 border-t border-gray-100">
+            {{ $data_kamar->links() }}
+        </div>
+        @endif
     </div>
 
 </div>
 @endsection
 
-@section('scripts')
-<script>
-    function filterKamar() {
-        let input = document.getElementById('searchInput').value.toLowerCase();
-        document.querySelectorAll('.kamar-grid-item').forEach(item => {
-            item.style.display = item.getAttribute('data-kode').includes(input) ? 'flex' : 'none';
-        });
-        document.querySelectorAll('.kamar-row').forEach(row => {
-            row.style.display = row.getAttribute('data-kode').includes(input) ? 'table-row' : 'none';
-        });
-    }
-</script>
-@endsection

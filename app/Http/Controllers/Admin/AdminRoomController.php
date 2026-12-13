@@ -8,28 +8,60 @@ use Illuminate\Support\Facades\DB;
 
 class AdminRoomController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data_kamar = DB::table('kamar as k')
+        $q      = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
+        $gedung = (string) $request->query('gedung', '');
+
+        $base = DB::table('kamar as k')
             ->leftJoin('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
             ->leftJoin('penghuni as p', function ($join) {
                 $join->on('k.id_kamar', '=', 'p.id_kamar')
-                     ->where('p.status', '=', 'aktif');
+                    ->where('p.status', '=', 'aktif');
             })
-            ->leftJoin('users as u', 'p.id_user', '=', 'u.id_user')
-            ->select(
-                'k.id_kamar', 'k.kode_kamar', 'k.lantai', 'k.status', 'k.harga_sewa',
-                'g.nama_gedung', 'g.kode_gedung',
-                'g.jenis_kelamin as gender_gedung',
-                'u.jenis_kelamin as gender_penghuni',
-                'u.nama_lengkap as nama_penghuni'
-            )
+            ->leftJoin('users as u', 'p.id_user', '=', 'u.id_user');
+
+        $select = [
+            'k.id_kamar', 'k.kode_kamar', 'k.lantai', 'k.status', 'k.harga_sewa',
+            'g.nama_gedung', 'g.kode_gedung',
+            'g.jenis_kelamin as gender_gedung',
+            'u.jenis_kelamin as gender_penghuni',
+            'u.nama_lengkap as nama_penghuni',
+        ];
+
+        // Seluruh kamar dipakai untuk denah visual (tidak dipotong pagination).
+        $semua_kamar = (clone $base)
+            ->select($select)
             ->orderBy('g.kode_gedung')
             ->orderBy('k.lantai')
             ->orderBy('k.kode_kamar')
             ->get();
 
-        return view('admin.kamar', compact('data_kamar'));
+        $data_kamar = (clone $base)
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($w) use ($q) {
+                    $w->where('k.kode_kamar', 'like', '%' . $q . '%')
+                        ->orWhere('g.nama_gedung', 'like', '%' . $q . '%')
+                        ->orWhere('u.nama_lengkap', 'like', '%' . $q . '%');
+                });
+            })
+            ->when(in_array($status, ['tersedia', 'dipesan', 'ditempati', 'maintenance'], true), function ($query) use ($status) {
+                $query->where('k.status', $status);
+            })
+            ->when($gedung !== '', function ($query) use ($gedung) {
+                $query->where('k.id_gedung', (int) $gedung);
+            })
+            ->select($select)
+            ->orderBy('g.kode_gedung')
+            ->orderBy('k.lantai')
+            ->orderBy('k.kode_kamar')
+            ->paginate(20)
+            ->withQueryString();
+
+        $gedung_list = DB::table('gedung')->orderBy('kode_gedung')->get();
+
+        return view('admin.kamar', compact('data_kamar', 'semua_kamar', 'gedung_list', 'q', 'status', 'gedung'));
     }
 
     public function create()
@@ -59,8 +91,9 @@ class AdminRoomController extends Controller
                 'status' => $request->status
             ]);
             return redirect('admin/kamar')->with('success', 'Kamar baru berhasil ditambahkan!');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal menambahkan kamar: ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput()->with('error', 'Gagal menambahkan kamar. Silakan periksa kembali data yang diisi.');
         }
     }
 
@@ -95,8 +128,9 @@ class AdminRoomController extends Controller
                 'status' => $request->status
             ]);
             return redirect('admin/kamar')->with('success', 'Data kamar berhasil diperbarui!');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withInput()->with('error', 'Gagal memperbarui data kamar. Silakan coba lagi.');
         }
     }
 
@@ -111,8 +145,9 @@ class AdminRoomController extends Controller
 
             DB::table('kamar')->where('id_kamar', $id)->delete();
             return redirect('admin/kamar')->with('success', 'Data Kamar berhasil dihapus!');
-        } catch (\Exception $e) {
-            return redirect('admin/kamar')->with('error', 'Gagal menghapus data: ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect('admin/kamar')->with('error', 'Gagal menghapus data kamar. Silakan coba lagi.');
         }
     }
 }

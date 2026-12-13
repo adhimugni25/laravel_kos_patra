@@ -118,6 +118,14 @@ class RoomController extends Controller
         $id_kamar = (int) $id;
         $id_user = auth()->id();
 
+        $missing = auth()->user()->missingProfileFields();
+        if ($missing !== []) {
+            return redirect()->route('profil')->with(
+                'error',
+                'Lengkapi Informasi Pribadi terlebih dahulu sebelum memesan kamar. Data yang belum lengkap: ' . implode(', ', $missing) . '.'
+            );
+        }
+
         $kamar = DB::table('kamar as k')
             ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
             ->where('k.id_kamar', $id_kamar)
@@ -176,86 +184,115 @@ class RoomController extends Controller
 
     public function storePesanan(Request $request)
     {
-        $id_user  = auth()->id();
+        $id_user = auth()->id();
+        $user = auth()->user();
+
+        // Identitas wajib sudah lengkap di menu Informasi Pribadi.
+        $missing = $user->missingProfileFields();
+        if ($missing !== []) {
+            return redirect()->route('profil')->with(
+                'error',
+                'Lengkapi Informasi Pribadi terlebih dahulu sebelum memesan kamar. Data yang belum lengkap: ' . implode(', ', $missing) . '.'
+            );
+        }
+
         $request->validate([
-            'id_kamar' => 'required|exists:kamar,id_kamar', 'nama_lengkap' => 'required|string|max:100',
-            'nik' => 'required|digits:16', 'no_hp' => 'required|string|max:15',
-            'jenis_kelamin' => 'required|in:L,P', 'status_pengguna' => 'nullable|in:mahasiswa,non_mahasiswa',
-            'universitas' => 'nullable|string', 'alamat_asal' => 'nullable|string',
-            'tanggal_mulai' => 'required|date|after_or_equal:today', 'lama_sewa' => 'required|integer|min:1',
-            'tambah_wifi' => 'nullable|boolean', 'foto_ktp' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-            'bukti_bayar' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'id_kamar'        => 'required|exists:kamar,id_kamar',
+            'tanggal_mulai'   => 'required|date|after_or_equal:today',
+            'lama_sewa'       => 'required|integer|min:1|max:36',
+            'catatan_penyewa' => 'nullable|string|max:1000',
+            'tambah_wifi'     => 'nullable|boolean',
+            'metode_bayar'    => 'nullable|in:transfer,ewallet',
+            'detail_bayar'    => 'nullable|string|max:150',
+            'bukti_bayar'     => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+        ], [
+            'bukti_bayar.max' => 'Ukuran bukti pembayaran maksimal 5 MB.',
         ]);
+
         $id_kamar = (int) $request->input('id_kamar');
 
-        // --- Validasi kamar masih tersedia ---
+        if (DB::table('pemesanan')
+            ->where('id_user', $id_user)
+            ->whereIn('status_pemesanan', ['menunggu', 'dikonfirmasi', 'aktif'])
+            ->exists()) {
+            return redirect()->route('status-sewa')->with('error', 'Anda masih memiliki pemesanan aktif. Selesaikan atau batalkan pemesanan tersebut terlebih dahulu.');
+        }
+
+        // --- Validasi kamar & aturan gender ---
         DB::beginTransaction();
-        $kamar = DB::table('kamar')->where('id_kamar', $id_kamar)->where('status', 'tersedia')->lockForUpdate()->first();
+        $kamar = DB::table('kamar as k')
+            ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
+            ->where('k.id_kamar', $id_kamar)
+            ->where('k.status', 'tersedia')
+            ->select('k.*', 'g.jenis_kelamin as jenis_kelamin_gedung')
+            ->lockForUpdate()
+            ->first();
+
         if (!$kamar) {
             DB::rollBack();
             return redirect()->route('pilihan.kamar')->with('error', 'Kamar sudah tidak tersedia.');
         }
 
-        // --- Upload Foto KTP ---
-        $foto_ktp_path = null;
-        if ($request->hasFile('foto_ktp')) {
-            $foto_ktp_path = $request->file('foto_ktp')->store('ktp', 'public');
+        $aturan = strtolower(trim((string) $kamar->jenis_kelamin_gedung));
+        $genderRule = match ($aturan) {
+            'l', 'putra', 'pria', 'laki-laki', 'laki_laki' => 'L',
+            'p', 'putri', 'wanita', 'perempuan'             => 'P',
+            default                                          => null,
+        };
+        if ($genderRule !== null && $user->jenis_kelamin !== $genderRule) {
+            DB::rollBack();
+            $label = $genderRule === 'L' ? 'Putra' : 'Putri';
+            return redirect()->route('pilihan.kamar')->with(
+                'error',
+                'Kamar ini khusus ' . $label . ', sedangkan jenis kelamin pada profil Anda tidak sesuai.'
+            );
         }
 
-        // --- Upload Bukti Bayar (disimpan di catatan sementara) ---
-        $bukti_bayar_path = null;
-        if ($request->hasFile('bukti_bayar')) {
-            $bukti_bayar_path = $request->file('bukti_bayar')->store('bukti_bayar', 'public');
+        try {
+            // --- Upload Bukti Bayar (disimpan di catatan sementara) ---
+            $bukti_bayar_path = null;
+            if ($request->hasFile('bukti_bayar')) {
+                $bukti_bayar_path = $request->file('bukti_bayar')->store('bukti_bayar', 'public');
+            }
+
+            // --- Hitung lama sewa ---
+            $tanggal_mulai    = $request->input('tanggal_mulai');
+            $lama_sewa        = (int) $request->input('lama_sewa', 1);
+            $metode           = $request->input('metode_bayar', 'transfer');
+            $detail           = $request->input('detail_bayar', '');
+            $catatan_tambahan = $request->input('catatan_penyewa', '');
+            $catatan_final    = trim($catatan_tambahan);
+            $info_bayar       = "[Metode: {$metode}" . ($detail !== '' ? " | {$detail}" : '') . ']';
+            if ($bukti_bayar_path) {
+                $info_bayar .= " [Bukti: {$bukti_bayar_path}]";
+            }
+            $catatan_final = $catatan_final !== '' ? $catatan_final . "\n" . $info_bayar : $info_bayar;
+
+            // --- Buat record Pemesanan ---
+            DB::table('pemesanan')->insert([
+                'id_user'          => $id_user,
+                'id_kamar'         => $id_kamar,
+                'tanggal_pesan'    => date('Y-m-d'),
+                'tanggal_mulai'    => $tanggal_mulai,
+                'lama_sewa'        => $lama_sewa,
+                'status_pemesanan' => 'menunggu',
+                'pakai_wifi'       => $request->boolean('tambah_wifi'),
+                'catatan_penyewa'  => $catatan_final,
+                'created_at'       => now(),
+            ]);
+
+            // --- Update status kamar jadi 'dipesan' ---
+            DB::table('kamar')->where('id_kamar', $id_kamar)->update(['status' => 'dipesan']);
+            DB::commit();
+
+            return redirect()->route('status-sewa')->with('success', 'Pemesanan berhasil dikirim! Admin akan memverifikasi dan mengonfirmasi pesanan Anda.');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+
+            return redirect()->route('pesan-kamar', $id_kamar)
+                ->withInput()
+                ->with('error', 'Pemesanan gagal diproses. Silakan coba lagi atau hubungi admin.');
         }
-
-        // --- Simpan/Update data user ---
-        DB::table('users')->where('id_user', $id_user)->update([
-            'nama_lengkap'    => $request->input('nama_lengkap'),
-            'nik'             => $request->input('nik'),
-            'no_hp'           => $request->input('no_hp'),
-            'jenis_kelamin'   => $request->input('jenis_kelamin'),
-            'status_pengguna' => $request->input('status_pengguna'),
-            'universitas'     => $request->input('universitas'),
-            'alamat_asal'     => $request->input('alamat_asal'),
-            'updated_at'      => now(),
-        ]);
-        if ($foto_ktp_path) {
-            DB::table('users')->where('id_user', $id_user)->update(['foto_ktp' => $foto_ktp_path]);
-        }
-
-        // --- Hitung lama sewa ---
-        $tanggal_mulai   = $request->input('tanggal_mulai');
-        $lama_sewa       = (int) $request->input('lama_sewa', 1);
-
-        // --- Catatan: gabungkan catatan penyewa + info pembayaran ---
-        $metode          = $request->input('metode_bayar', 'transfer');
-        $detail          = $request->input('detail_bayar', '');
-        $catatan_tambahan = $request->input('catatan_penyewa', '');
-        $catatan_final   = trim($catatan_tambahan);
-        // Simpan info bukti bayar & metode di catatan jika belum ada tabel terpisah
-        $info_bayar = "[Metode: {$metode} | {$detail}]";
-        if ($bukti_bayar_path) {
-            $info_bayar .= " [Bukti: {$bukti_bayar_path}]";
-        }
-        $catatan_final = $catatan_final ? $catatan_final . "\n" . $info_bayar : $info_bayar;
-
-        // --- Buat record Pemesanan (sesuai struktur tabel asli) ---
-        $id_pemesanan = DB::table('pemesanan')->insertGetId([
-            'id_user'          => $id_user,
-            'id_kamar'         => $id_kamar,
-            'tanggal_pesan'    => date('Y-m-d'),
-            'tanggal_mulai'    => $tanggal_mulai,
-            'lama_sewa'        => $lama_sewa,
-            'status_pemesanan' => 'menunggu',
-            'pakai_wifi' => $request->boolean('tambah_wifi'),
-            'catatan_penyewa'  => $catatan_final,
-            'created_at'       => now(),
-        ]);
-
-        // --- Update status kamar jadi 'dipesan' ---
-        DB::table('kamar')->where('id_kamar', $id_kamar)->update(['status' => 'dipesan']);
-        DB::commit();
-
-        return redirect()->route('status-sewa')->with('success', 'Pemesanan berhasil dikirim! Admin akan memverifikasi dan mengonfirmasi pesanan Anda.');
     }
 }

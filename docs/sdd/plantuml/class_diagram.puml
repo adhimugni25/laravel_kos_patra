@@ -1,0 +1,101 @@
+@startuml
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #1F3A5F
+  ArrowColor #334155
+}
+hide circle
+hide empty members
+
+title Class Diagram\nSistem Informasi Pengelolaan Kos Patra
+
+class User {
+  - id_user : int
+  - email : string
+  - role : enum
+  - nama_lengkap : string
+  - nik : string
+  - jenis_kelamin : enum
+  - profil_lengkap : boolean
+  + missingProfileFields() : array
+}
+
+class Gedung {
+  - id_gedung : int
+  - nama_gedung : string
+  - jenis_kelamin : enum
+}
+
+class Kamar {
+  - id_kamar : int
+  - id_gedung : int
+  - kode_kamar : string
+  - harga_sewa : decimal
+  - status : enum
+}
+
+class Fasilitas {
+  - id_fasilitas : int
+  - nama_fasilitas : string
+  - biaya_tambahan : decimal
+}
+
+class Pemesanan {
+  - id_pemesanan : int
+  - id_user : int
+  - id_kamar : int
+  - tanggal_mulai : date
+  - lama_sewa : int
+  - status_pemesanan : enum
+  - pakai_wifi : boolean
+}
+
+class Penghuni {
+  - id_penghuni : int
+  - id_pemesanan : int
+  - id_user : int
+  - id_kamar : int
+  - tanggal_masuk : date
+  - tanggal_keluar : date
+  - status : enum
+}
+
+class Pembayaran {
+  - id_pembayaran : int
+  - id_penghuni : int
+  - id_pemesanan : int
+  - periode_bulan : int
+  - periode_tahun : int
+  - total_tagihan : decimal
+  - status : enum
+  - no_kuitansi : string
+  - qr_token : string
+  - tanggal_jatuh_tempo : date
+}
+
+class TagihanService {
+  + tanggalJatuhTempo(penghuni, bulan, tahun) : Carbon
+  + pastikanTagihanBerikutnya(penghuni) : int
+  + jadwalTagihan(penghuni) : array
+  + statusTagihan(pembayaran) : array
+  + perbaruiJatuhTempo(penghuni) : void
+}
+
+Gedung "1" -- "0..*" Kamar : memiliki
+User "1" -- "0..*" Pemesanan : mengajukan
+User "1" -- "0..*" Penghuni : menjadi
+Kamar "1" -- "0..*" Pemesanan : dipesan
+Kamar "1" -- "0..*" Penghuni : ditempati
+Pemesanan "1" -- "0..1" Penghuni : menghasilkan
+Pemesanan "1" -- "0..*" Pembayaran : tagihan awal
+Penghuni "1" -- "0..*" Pembayaran : memiliki tagihan
+User "1" -- "0..*" Pembayaran : menerbitkan
+TagihanService ..> Penghuni : menghitung jadwal
+TagihanService ..> Pembayaran : membuat / memperbarui
+Fasilitas ..> TagihanService : biaya tambahan WiFi
+
+@enduml

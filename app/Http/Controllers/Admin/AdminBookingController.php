@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\TagihanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -10,17 +11,29 @@ use Illuminate\Support\Str;
 
 class AdminBookingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $q      = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
+
         $data_pesanan = DB::table('pemesanan as p')
             ->leftJoin('users as u', 'p.id_user', '=', 'u.id_user')
             ->leftJoin('kamar as k', 'p.id_kamar', '=', 'k.id_kamar')
-            ->select('p.id_pemesanan', 'p.created_at', 'u.nama_lengkap', 'k.kode_kamar')
-            ->where('p.status_pemesanan', 'menunggu')
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($w) use ($q) {
+                    $w->where('u.nama_lengkap', 'like', '%' . $q . '%')
+                        ->orWhere('k.kode_kamar', 'like', '%' . $q . '%');
+                });
+            })
+            ->when(in_array($status, ['menunggu', 'dikonfirmasi', 'aktif', 'dibatalkan'], true), function ($query) use ($status) {
+                $query->where('p.status_pemesanan', $status);
+            })
+            ->select('p.id_pemesanan', 'p.created_at', 'p.status_pemesanan', 'u.nama_lengkap', 'k.kode_kamar')
             ->orderByDesc('p.created_at')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('admin.pemesanan', compact('data_pesanan'));
+        return view('admin.pemesanan', compact('data_pesanan', 'q', 'status'));
     }
 
     public function show($id)
@@ -74,80 +87,109 @@ class AdminBookingController extends Controller
             }
 
             DB::table('pemesanan')->where('id_pemesanan', $id)->update([
-                'status_pemesanan' => 'dikonfirmasi',
-                'catatan_admin' => $catatan_admin,
-                'dikonfirmasi_oleh' => $admin_login
+                'status_pemesanan'  => 'aktif',
+                'catatan_admin'     => $catatan_admin,
+                'dikonfirmasi_oleh' => $admin_login,
             ]);
 
             $tanggal_mulai = $pemesanan->tanggal_mulai;
-            $lama_sewa = $pemesanan->lama_sewa;
-            
+            $lama_sewa     = (int) $pemesanan->lama_sewa;
+
             $date = new \DateTime($tanggal_mulai);
-            $date->modify("+$lama_sewa month");
+            $date->modify("+{$lama_sewa} month");
             $tanggal_keluar = $date->format('Y-m-d');
 
+            // Bukti transfer yang dikirim saat memesan ikut disimpan ke tabel pembayaran.
+            $bukti = null;
+            if (preg_match('/\[Bukti:\s*(.*?)\]/', (string) $pemesanan->catatan_penyewa, $matches)) {
+                $bukti = trim($matches[1]);
+            }
+
             $id_penghuni_baru = DB::table('penghuni')->insertGetId([
-                'id_pemesanan' => $id,
-                'id_user' => $pemesanan->id_user,
-                'id_kamar' => $pemesanan->id_kamar,
-                'tanggal_masuk' => $tanggal_mulai,
+                'id_pemesanan'   => $id,
+                'id_user'        => $pemesanan->id_user,
+                'id_kamar'       => $pemesanan->id_kamar,
+                'tanggal_masuk'  => $tanggal_mulai,
                 'tanggal_keluar' => $tanggal_keluar,
-                'status' => 'aktif', 'pakai_wifi' => (bool) $pemesanan->pakai_wifi
+                'status'         => 'aktif',
+                'pakai_wifi'     => (bool) $pemesanan->pakai_wifi,
             ]);
 
-            // Buat record pembayaran baru jika belum ada
+            $hargaSewa = (float) ($kamar->harga_sewa ?? 0);
+            $hargaWifi = (bool) $pemesanan->pakai_wifi
+                ? (float) (DB::table('fasilitas')->where('nama_fasilitas', 'WiFi')->value('biaya_tambahan') ?? 0)
+                : 0.0;
+            $total = $hargaSewa + $hargaWifi;
+
+            $service = app(TagihanService::class);
+            $penghuniJadwal = (object) [
+                'id_penghuni'    => $id_penghuni_baru,
+                'id_pemesanan'   => (int) $id,
+                'id_kamar'       => $pemesanan->id_kamar,
+                'tanggal_masuk'  => $tanggal_mulai,
+                'tanggal_keluar' => $tanggal_keluar,
+                'status'         => 'aktif',
+                'pakai_wifi'     => $pemesanan->pakai_wifi,
+            ];
+            $periodeBulan = (int) date('n', strtotime($tanggal_mulai));
+            $periodeTahun = (int) date('Y', strtotime($tanggal_mulai));
+            $jatuhTempo   = $service->tanggalJatuhTempo($penghuniJadwal, $periodeBulan, $periodeTahun)->toDateString();
+
             $existingPay = DB::table('pembayaran')->where('id_pemesanan', $id)->first();
+
             if (!$existingPay) {
-                $tambah_wifi = (bool) $pemesanan->pakai_wifi;
-                $harga_sewa  = $kamar->harga_sewa ?? 0;
-                $harga_wifi  = 0;
-                if ($tambah_wifi) {
-                    $harga_wifi = DB::table('fasilitas')->where('nama_fasilitas', 'WiFi')->value('biaya_tambahan') ?? 0;
-                }
                 $idPembayaran = DB::table('pembayaran')->insertGetId([
                     'id_penghuni'   => $id_penghuni_baru,
-                    'id_pemesanan'  => (int)$id,
-                    'tagihan_sewa'  => $harga_sewa,
-                    'tagihan_wifi'  => $harga_wifi,
-                    'total_tagihan' => $harga_sewa + $harga_wifi,
-                    'jumlah_bayar'  => $harga_sewa + $harga_wifi,
+                    'id_pemesanan'  => (int) $id,
+                    'tagihan_sewa'  => $hargaSewa,
+                    'tagihan_wifi'  => $hargaWifi,
+                    'total_tagihan' => $total,
+                    'jumlah_bayar'  => $total,
                     'tanggal_bayar' => now()->format('Y-m-d'),
                     'metode_bayar'  => 'transfer',
+                    'bukti_bayar'   => $bukti,
                     'status'        => 'lunas',
-                    'periode_bulan' => date('n', strtotime($tanggal_mulai)),
-                    'periode_tahun' => date('Y', strtotime($tanggal_mulai)),
+                    'periode_bulan' => $periodeBulan,
+                    'periode_tahun' => $periodeTahun,
+                    'tanggal_jatuh_tempo' => $jatuhTempo,
                     'created_at'    => now(),
                 ]);
                 DB::table('pembayaran')->where('id_pembayaran', $idPembayaran)->update([
-                    'no_kuitansi' => 'KP-' . now()->format('Ymd') . '-' . $idPembayaran,
-                    'qr_token' => Str::random(32), 'tanggal_terbit' => now()->toDateString(), 'diterbitkan_oleh' => $admin_login,
-                ]);
-            } else {
-                $hargaWifi = (bool) $pemesanan->pakai_wifi
-                    ? (DB::table('fasilitas')->where('nama_fasilitas', 'WiFi')->value('biaya_tambahan') ?? 0)
-                    : 0;
-                DB::table('pembayaran')->where('id_pemesanan', $id)->update([
-                    'id_penghuni'   => $id_penghuni_baru,
-                    'tagihan_sewa' => $kamar->harga_sewa,
-                    'tagihan_wifi' => $hargaWifi,
-                    'total_tagihan' => $kamar->harga_sewa + $hargaWifi,
-                    'status'        => 'lunas',
-                    'tanggal_bayar' => now()->format('Y-m-d'),
-                    'metode_bayar'  => 'transfer',
-                    'no_kuitansi' => 'KP-' . now()->format('Ymd') . '-' . $pembayaran->id_pembayaran,
-                    'qr_token' => $pembayaran->qr_token ?: Str::random(32),
-                    'tanggal_terbit' => now()->toDateString(),
+                    'no_kuitansi'      => 'KP-' . now()->format('Ymd') . '-' . $idPembayaran,
+                    'qr_token'         => Str::random(32),
+                    'tanggal_terbit'   => now()->toDateString(),
                     'diterbitkan_oleh' => $admin_login,
                 ]);
+            } else {
+                DB::table('pembayaran')->where('id_pemesanan', $id)->update([
+                    'id_penghuni'      => $id_penghuni_baru,
+                    'tagihan_sewa'     => $hargaSewa,
+                    'tagihan_wifi'     => $hargaWifi,
+                    'total_tagihan'    => $total,
+                    'jumlah_bayar'     => $total,
+                    'bukti_bayar'      => $existingPay->bukti_bayar ?: $bukti,
+                    'status'           => 'lunas',
+                    'tanggal_bayar'    => now()->format('Y-m-d'),
+                    'metode_bayar'     => 'transfer',
+                    'no_kuitansi'      => $existingPay->no_kuitansi ?: ('KP-' . now()->format('Ymd') . '-' . $existingPay->id_pembayaran),
+                    'qr_token'         => $existingPay->qr_token ?: Str::random(32),
+                    'tanggal_terbit'   => $existingPay->tanggal_terbit ?: now()->toDateString(),
+                    'diterbitkan_oleh' => $admin_login,
+                    'tanggal_jatuh_tempo' => $existingPay->tanggal_jatuh_tempo ?: $jatuhTempo,
+                ]);
             }
+
+            // Tagihan periode berikutnya hanya dibuat bila durasi sewa masih berjalan.
+            $service->pastikanTagihanBerikutnya($penghuniJadwal);
 
             DB::table('kamar')->where('id_kamar', $pemesanan->id_kamar)->update(['status' => 'ditempati']);
 
             DB::commit();
-            return redirect('admin/pemesanan')->with('success', 'Pemesanan disetujui! Penghuni berhasil ditambahkan.');
-        } catch (\Exception $e) {
+            return redirect('admin/pemesanan')->with('success', 'Pemesanan disetujui! Penghuni dan tagihan pertama berhasil dibuat.');
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return redirect('admin/pemesanan')->with('error', 'Gagal memproses database: ' . $e->getMessage());
+            report($e);
+            return redirect('admin/pemesanan')->with('error', 'Gagal memproses pemesanan. Silakan coba lagi.');
         }
     }
 
@@ -173,9 +215,10 @@ class AdminBookingController extends Controller
 
             DB::commit();
             return redirect('admin/pemesanan')->with('success', 'Pemesanan ditolak dan kamar dikembalikan ke status tersedia.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return redirect('admin/pemesanan')->with('error', 'Gagal memproses database: ' . $e->getMessage());
+            report($e);
+            return redirect('admin/pemesanan')->with('error', 'Gagal menolak pemesanan. Silakan coba lagi.');
         }
     }
 }
