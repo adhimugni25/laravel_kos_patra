@@ -31,7 +31,7 @@ foreach ($semua_kamar as $k) {
                 <select name="gedung" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
                     <option value="">Semua Gedung</option>
                     <?php $__currentLoopData = $gedung_list; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $g): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                        <option value="<?php echo e($g->id_gedung); ?>" <?php echo e((string) $gedung === (string) $g->id_gedung ? 'selected' : ''); ?>><?php echo e($g->nama_gedung); ?></option>
+                        <option value="<?php echo e($g->kode_gedung); ?>" <?php echo e((string) $gedung === (string) $g->kode_gedung ? 'selected' : ''); ?>><?php echo e($g->nama_gedung); ?></option>
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                 </select>
                 <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition">Filter</button>

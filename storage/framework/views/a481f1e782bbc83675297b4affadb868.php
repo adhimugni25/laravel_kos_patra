@@ -21,7 +21,9 @@
                 </div>
                 <div>
                     <h3 class="font-bold text-gray-900">Jadwal Survei</h3>
-                    <p class="text-xs text-gray-500">Diajukan oleh: <?php echo e($row['nama_pendaftar']); ?></p>
+                    <?php if(!empty($row['catatan'])): ?>
+                        <p class="text-xs text-gray-500"><?php echo e($row['catatan']); ?></p>
+                    <?php endif; ?>
                 </div>
                 <div class="grid grid-cols-2 bg-gray-50 p-3 rounded-xl text-xs">
                     <div><span class="block text-gray-400">Tanggal</span><span class="font-semibold"><?php echo e(date('d M Y', strtotime($row['tanggal_survei']))); ?></span></div>

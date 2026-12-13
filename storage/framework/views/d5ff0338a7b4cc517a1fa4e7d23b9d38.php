@@ -67,7 +67,7 @@
 
     <h1 class="text-2xl font-extrabold text-gray-900 mb-1">Formulir Pemesanan Kamar</h1>
     <?php
-        $genderGedung = strtolower(trim((string) ($kamar['jenis_kelamin'] ?? '')));
+        $genderGedung = strtolower(trim((string) ($kamar['jenis_kelamin_gedung'] ?? '')));
         $genderLabel  = in_array($genderGedung, ['l', 'putra', 'pria', 'laki-laki'], true)
             ? 'Putra'
             : (in_array($genderGedung, ['p', 'putri', 'wanita', 'perempuan'], true) ? 'Putri' : 'Umum');
