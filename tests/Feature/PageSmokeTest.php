@@ -35,14 +35,12 @@ class PageSmokeTest extends TestCase
     {
         $user = User::factory()->completeProfile()->create();
         $kamar = DB::table('kamar')
-            ->join('gedung', 'kamar.id_gedung', '=', 'gedung.id_gedung')
-            ->where('kamar.status', 'tersedia')
-            ->whereIn(DB::raw('LOWER(gedung.jenis_kelamin)'), ['l', 'p'])
-            ->select('kamar.*', 'gedung.jenis_kelamin as gender_gedung')
+            ->where('status', 'tersedia')
+            ->whereIn('jenis_kelamin_gedung', ['L', 'P'])
             ->firstOrFail();
 
         // Sesuaikan gender agar lolos aturan gedung.
-        $expected = strtolower((string) $kamar->gender_gedung) === 'p' ? 'P' : 'L';
+        $expected = strtolower((string) $kamar->jenis_kelamin_gedung) === 'p' ? 'P' : 'L';
         if ($user->jenis_kelamin !== $expected) {
             $user->update(['jenis_kelamin' => $expected]);
         }

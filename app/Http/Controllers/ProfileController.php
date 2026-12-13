@@ -134,10 +134,9 @@ class ProfileController extends Controller
     {
         $riwayat = DB::table('pemesanan as p')
             ->join('kamar as k', 'p.id_kamar', '=', 'k.id_kamar')
-            ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
             ->where('p.id_user', auth()->id())
             ->orderBy('p.created_at', 'desc')
-            ->select('p.*', 'k.kode_kamar', 'g.nama_gedung')
+            ->select('p.*', 'k.kode_kamar', 'k.nama_gedung')
             ->get()
             ->map(function ($item) {
                 return (array) $item;

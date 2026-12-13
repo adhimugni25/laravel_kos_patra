@@ -25,17 +25,15 @@ class BookingFlowTest extends TestCase
      */
     private function availableRoom(): object
     {
-        return DB::table('kamar as k')
-            ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
-            ->where('k.status', 'tersedia')
-            ->whereIn(DB::raw('LOWER(g.jenis_kelamin)'), ['l', 'p'])
-            ->select('k.*', 'g.jenis_kelamin as gender_gedung')
+        return DB::table('kamar')
+            ->where('status', 'tersedia')
+            ->whereIn('jenis_kelamin_gedung', ['L', 'P'])
             ->firstOrFail();
     }
 
     private function userForRoom(object $kamar): User
     {
-        $gender = strtolower((string) $kamar->gender_gedung) === 'putri' ? 'P' : 'L';
+        $gender = strtolower((string) $kamar->jenis_kelamin_gedung) === 'p' ? 'P' : 'L';
 
         return User::factory()->completeProfile($gender)->create();
     }
@@ -133,7 +131,7 @@ class BookingFlowTest extends TestCase
     {
         $kamar = $this->availableRoom();
         // Paksa gender user berlawanan dengan aturan gedung.
-        $gender = strtolower((string) $kamar->gender_gedung) === 'putri' ? 'L' : 'P';
+        $gender = strtolower((string) $kamar->jenis_kelamin_gedung) === 'p' ? 'L' : 'P';
         $user   = User::factory()->completeProfile($gender)->create();
 
         $this->actingAs($user)->post('/pesan-kamar', [

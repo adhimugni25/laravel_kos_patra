@@ -16,10 +16,8 @@ class RoomController extends Controller
         $harga_asli = 0;
         $status_kamar = 'tersedia';
 
-        $detail = DB::table('kamar as k')
-            ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
-            ->where('k.id_kamar', $id_kamar)
-            ->select('k.*', 'g.nama_gedung', 'g.kode_gedung')
+        $detail = DB::table('kamar')
+            ->where('id_kamar', $id_kamar)
             ->first();
 
         if ($detail) {
@@ -126,11 +124,9 @@ class RoomController extends Controller
             );
         }
 
-        $kamar = DB::table('kamar as k')
-            ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
-            ->where('k.id_kamar', $id_kamar)
-            ->where('k.status', 'tersedia')
-            ->select('k.*', 'g.nama_gedung', 'g.kode_gedung', 'g.jenis_kelamin')
+        $kamar = DB::table('kamar')
+            ->where('id_kamar', $id_kamar)
+            ->where('status', 'tersedia')
             ->first();
 
         if (!$kamar) {
@@ -220,11 +216,9 @@ class RoomController extends Controller
 
         // --- Validasi kamar & aturan gender ---
         DB::beginTransaction();
-        $kamar = DB::table('kamar as k')
-            ->join('gedung as g', 'k.id_gedung', '=', 'g.id_gedung')
-            ->where('k.id_kamar', $id_kamar)
-            ->where('k.status', 'tersedia')
-            ->select('k.*', 'g.jenis_kelamin as jenis_kelamin_gedung')
+        $kamar = DB::table('kamar')
+            ->where('id_kamar', $id_kamar)
+            ->where('status', 'tersedia')
             ->lockForUpdate()
             ->first();
 

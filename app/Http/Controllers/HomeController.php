@@ -23,21 +23,16 @@ class HomeController extends Controller
         ];
 
         $preview_rooms = DB::select("
-            SELECT
-                k.id_kamar,
-                k.kode_kamar,
-                k.harga_sewa,
-                k.status,
-                k.foto_khusus,
-                k.catatan_kondisi,
-                g.kode_gedung,
-                g.nama_gedung,
-                g.jenis_kelamin
+            SELECT k.id_kamar, k.kode_kamar, k.harga_sewa, k.status, k.foto_khusus,
+                   k.catatan_kondisi, k.kode_gedung, k.nama_gedung, k.jenis_kelamin_gedung
             FROM kamar k
-            JOIN gedung g ON k.id_gedung = g.id_gedung
-            WHERE k.status = 'tersedia'
-            GROUP BY g.id_gedung
-            ORDER BY g.kode_gedung ASC
+            JOIN (
+                SELECT kode_gedung, MIN(id_kamar) AS id_kamar
+                FROM kamar
+                WHERE status = 'tersedia'
+                GROUP BY kode_gedung
+            ) x ON x.id_kamar = k.id_kamar
+            ORDER BY k.kode_gedung ASC
             LIMIT 3
         ");
 

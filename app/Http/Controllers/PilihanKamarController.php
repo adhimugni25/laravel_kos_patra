@@ -11,41 +11,30 @@ class PilihanKamarController extends Controller
     {
         // Query utama
         $rooms_raw = DB::select("
-            SELECT 
-                k.id_kamar,
-                k.id_gedung,
-                k.lantai,
-                k.nomor_urut,
-                k.kode_kamar,
-                k.harga_sewa,
-                k.status,
-                k.catatan_kondisi,
-                k.foto_khusus,
-                g.kode_gedung,
-                g.nama_gedung,
-                g.jumlah_lantai,
-                g.jenis_kelamin,
-                g.kapasitas_total
-            FROM kamar k
-            LEFT JOIN gedung g ON k.id_gedung = g.id_gedung
-            ORDER BY g.kode_gedung ASC, k.lantai ASC, k.nomor_urut ASC
+            SELECT id_kamar, kode_gedung, nama_gedung, jenis_kelamin_gedung,
+                   lantai, nomor_urut, kode_kamar, harga_sewa, status,
+                   catatan_kondisi, foto_khusus
+            FROM kamar
+            ORDER BY kode_gedung ASC, lantai ASC, nomor_urut ASC
         ");
 
-        // Query gedung untuk filter
+        // Query ringkasan gedung untuk denah
         $gedung_list = DB::select("
-            SELECT 
-                g.id_gedung,
-                g.kode_gedung,
-                g.nama_gedung,
-                g.jumlah_lantai,
-                g.jenis_kelamin,
-                g.kapasitas_total,
-                COUNT(k.id_kamar) as total_kamar
-            FROM gedung g
-            LEFT JOIN kamar k ON g.id_gedung = k.id_gedung
-            GROUP BY g.id_gedung, g.kode_gedung, g.nama_gedung, g.jumlah_lantai, g.jenis_kelamin, g.kapasitas_total
-            ORDER BY g.kode_gedung ASC
+            SELECT kode_gedung,
+                   MAX(nama_gedung) AS nama_gedung,
+                   MAX(jenis_kelamin_gedung) AS jenis_kelamin,
+                   MAX(lantai) AS jumlah_lantai,
+                   COUNT(*) AS total_kamar
+            FROM kamar
+            GROUP BY kode_gedung
+            ORDER BY kode_gedung ASC
         ");
+
+        $gedung_stats = [];
+        foreach ($gedung_list as $g) {
+            $g = (array) $g;
+            $gedung_stats[strtoupper($g['kode_gedung'])] = $g;
+        }
 
         $rooms = [];
         $gedung_map = [];
@@ -56,8 +45,8 @@ class PilihanKamarController extends Controller
 
         foreach ($rooms_raw as $row) {
             $row = (array) $row;
-            $gedung_nama = $row['nama_gedung'] ?? 'Gedung ' . ($row['id_gedung'] ?? '?');
             $gedung_kode = strtoupper($row['kode_gedung'] ?? '');
+            $gedung_nama = $row['nama_gedung'] ?? ('Gedung ' . ($gedung_kode !== '' ? $gedung_kode : '?'));
 
             $foto = $foto_default;
             if (!empty($row['foto_khusus'])) {
@@ -71,14 +60,13 @@ class PilihanKamarController extends Controller
 
             $harga_raw    = $row['harga_sewa'] ?? 0;
             $harga_format = 'Rp ' . number_format((float)$harga_raw, 0, ',', '.');
-            $gender = $row['jenis_kelamin'] ?? null;
+            $gender = $row['jenis_kelamin_gedung'] ?? null;
 
             $rooms[] = [
                 'id_kamar'    => $row['id_kamar'],
                 'kode_kamar'  => $row['kode_kamar'],
                 'gedung'      => $gedung_kode,
                 'gedung_nama' => $gedung_nama,
-                'id_gedung'   => $row['id_gedung'],
                 'lantai'      => $row['lantai'],
                 'nomor'       => str_pad($row['nomor_urut'], 2, '0', STR_PAD_LEFT),
                 'harga_sewa'  => $harga_format,
@@ -93,11 +81,12 @@ class PilihanKamarController extends Controller
 
             if (!empty($gedung_kode)) {
                 if (!isset($gedung_map[$gedung_kode])) {
+                    $stat = $gedung_stats[$gedung_kode] ?? [];
                     $gedung_map[$gedung_kode] = [
                         'nama'          => $gedung_nama,
-                        'jenis_kelamin' => $row['jenis_kelamin'],
-                        'jumlah_lantai' => (int)($row['jumlah_lantai'] ?? 3),
-                        'kapasitas'     => (int)($row['kapasitas_total'] ?? 12),
+                        'jenis_kelamin' => $stat['jenis_kelamin'] ?? $gender,
+                        'jumlah_lantai' => (int)($stat['jumlah_lantai'] ?? $row['lantai'] ?? 1),
+                        'kapasitas'     => (int)($stat['total_kamar'] ?? 0),
                         'kamar'         => [],
                     ];
                 }
