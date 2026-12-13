@@ -1,8 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PilihanKamarController;
 use App\Http\Controllers\RoomController;
@@ -13,8 +13,8 @@ use App\Http\Controllers\Admin\AdminRoomController;
 use App\Http\Controllers\Admin\AdminTenantController;
 use App\Http\Controllers\Admin\AdminBookingController;
 use App\Http\Controllers\Admin\AdminPaymentController;
-use App\Http\Controllers\Admin\AdminSettingController;
 use App\Http\Controllers\Admin\AdminTagihanController;
+use App\Http\Controllers\Admin\AdminSettingController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/pilihan-kamar', [PilihanKamarController::class, 'index'])->name('pilihan.kamar');
@@ -22,9 +22,11 @@ Route::get('/detail-kamar/{id}', [RoomController::class, 'detailKamar'])->name('
 Route::get('/bantuan', [HomeController::class, 'bantuan'])->name('bantuan');
 Route::get('/about', [HomeController::class, 'about'])->name('about');
 
-// Jadwalkan Survei - publik (setara survei.php di native)
-Route::get('/survei', [SurveiController::class, 'create'])->name('survei.create');
-Route::post('/survei', [SurveiController::class, 'store'])->name('survei.store');
+// Jadwalkan Survei - wajib login
+Route::middleware('auth')->group(function () {
+    Route::get('/survei', [SurveiController::class, 'create'])->name('survei.create');
+    Route::post('/survei', [SurveiController::class, 'store'])->name('survei.store');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [HomeController::class, 'index'])->name('dashboard');

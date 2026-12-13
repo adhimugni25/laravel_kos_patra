@@ -30,20 +30,25 @@
             @csrf
 
             <div>
-                <label for="nama" class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap</label>
-                <input type="text" id="nama" name="nama" required value="{{ $default_nama }}"
-                       placeholder="Masukkan nama lengkap Anda"
-                       class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-800 placeholder-gray-400">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+                @if(!empty($nama))
+                    <p class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800">{{ $nama }}</p>
+                @else
+                    <input type="text" id="nama" name="nama" required value="{{ old('nama') }}"
+                           placeholder="Masukkan nama lengkap Anda"
+                           class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-800 placeholder-gray-400">
+                @endif
             </div>
 
             <div>
-                <label for="whatsapp" class="block text-sm font-semibold text-gray-700 mb-1">Nomor WhatsApp</label>
-                <div class="relative flex items-center">
-                    <span class="absolute left-4 text-gray-400 text-sm font-medium border-r border-gray-200 pr-2">+62</span>
-                    <input type="tel" id="whatsapp" name="whatsapp" required value="{{ $default_wave }}"
-                           placeholder="8123456789"
-                           class="w-full pl-16 pr-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-800 placeholder-gray-400">
-                </div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Nomor WhatsApp</label>
+                @if(!empty($no_hp))
+                    <p class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800">{{ $no_hp }}</p>
+                @else
+                    <input type="tel" id="no_hp" name="no_hp" required value="{{ old('no_hp') }}"
+                           placeholder="Contoh: 081234567890"
+                           class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-800 placeholder-gray-400">
+                @endif
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
