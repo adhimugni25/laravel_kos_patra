@@ -1,5 +1,7 @@
 # Desain: Konsolidasi Database Kos Patra
 
+> **Superseded:** Desain tabel `gedung` dan `survei` pada dokumen ini digantikan oleh `docs/superpowers/specs/2026-12-13-merge-gedung-jadwal-survei-design.md`.
+
 Tanggal: 2026-12-04
 Status: Menunggu persetujuan
 
