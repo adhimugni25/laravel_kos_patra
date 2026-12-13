@@ -22,14 +22,19 @@ class AdminSurveyAndFilterTest extends TestCase
 
     private function makeSurvey(string $status = 'pending'): int
     {
-        return DB::table('survei')->insertGetId([
-            'nama_pendaftar' => 'Calon Penghuni',
-            'no_whatsapp'    => '081200001111',
+        $user = User::factory()->create([
+            'nama_lengkap' => 'Calon Penghuni',
+            'no_hp' => '081200001111',
+        ]);
+
+        return DB::table('jadwal_survei')->insertGetId([
+            'id_user' => $user->id_user,
             'tanggal_survei' => now()->addDay()->toDateString(),
-            'jam_survei'     => '10:00:00',
-            'catatan'        => 'Ingin melihat kamar.',
-            'status'         => $status,
-            'created_at'     => now(),
+            'jam_survei' => '10:00:00',
+            'catatan' => 'Ingin melihat kamar.',
+            'status' => $status,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 
@@ -41,7 +46,7 @@ class AdminSurveyAndFilterTest extends TestCase
             ->post("/admin/survei/{$id}/selesai")
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('survei', ['id_survei' => $id, 'status' => 'selesai']);
+        $this->assertDatabaseHas('jadwal_survei', ['id_jadwal_survei' => $id, 'status' => 'selesai']);
 
         // Menandai ulang tidak mengubah status dan memberi pesan error.
         $this->actingAs($this->admin)

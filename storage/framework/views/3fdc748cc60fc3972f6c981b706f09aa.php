@@ -25,15 +25,46 @@
         </div>
 
         <div>
+            <label class="block text-sm font-medium text-gray-700">Mode Gedung</label>
+            <select name="building_mode" id="building_mode" required class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                <option value="existing" <?php echo e(old('building_mode', 'existing') === 'existing' ? 'selected' : ''); ?>>Gedung yang sudah ada</option>
+                <option value="new" <?php echo e(old('building_mode') === 'new' ? 'selected' : ''); ?>>Gedung baru</option>
+            </select>
+        </div>
+
+        <div id="existing_building_group">
             <label class="block text-sm font-medium text-gray-700">Gedung</label>
-            <select name="id_gedung" required class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
-                <option value="" disabled selected>-- Pilih Gedung --</option>
+            <select name="kode_gedung" id="existing_kode_gedung" class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                <option value="" disabled <?php echo e(old('kode_gedung') ? '' : 'selected'); ?>>-- Pilih Gedung --</option>
                 <?php $__currentLoopData = $gedung; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $g): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                    <option value="<?php echo e($g->id_gedung); ?>" <?php echo e(old('id_gedung') == $g->id_gedung ? 'selected' : ''); ?>>
+                    <option value="<?php echo e($g->kode_gedung); ?>" <?php echo e((string) old('kode_gedung') === (string) $g->kode_gedung ? 'selected' : ''); ?>>
                         <?php echo e($g->nama_gedung); ?> (Blok <?php echo e($g->kode_gedung); ?>)
                     </option>
                 <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
             </select>
+        </div>
+
+        <div id="new_building_group" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Kode Gedung Baru</label>
+                <input type="text" name="kode_gedung" id="new_kode_gedung" maxlength="10" placeholder="Contoh: E"
+                       value="<?php echo e(old('building_mode') === 'new' ? old('kode_gedung') : ''); ?>"
+                       class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Nama Gedung Baru</label>
+                <input type="text" name="nama_gedung" maxlength="50" placeholder="Contoh: Gedung E"
+                       value="<?php echo e(old('nama_gedung')); ?>"
+                       class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Jenis Kelamin Gedung</label>
+                <select name="jenis_kelamin_gedung" class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="L" <?php echo e(old('jenis_kelamin_gedung') === 'L' ? 'selected' : ''); ?>>Laki-laki</option>
+                    <option value="P" <?php echo e(old('jenis_kelamin_gedung') === 'P' ? 'selected' : ''); ?>>Perempuan</option>
+                    <option value="Umum" <?php echo e(old('jenis_kelamin_gedung', 'Umum') === 'Umum' ? 'selected' : ''); ?>>Umum</option>
+                </select>
+            </div>
         </div>
 
         <div>
@@ -74,6 +105,25 @@
         </div>
     </form>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const mode = document.getElementById('building_mode');
+        const existingGroup = document.getElementById('existing_building_group');
+        const newGroup = document.getElementById('new_building_group');
+
+        function toggleBuildingGroups() {
+            const isNew = mode.value === 'new';
+            existingGroup.style.display = isNew ? 'none' : '';
+            newGroup.style.display = isNew ? '' : 'none';
+            existingGroup.querySelectorAll('input, select').forEach(function (el) { el.disabled = isNew; });
+            newGroup.querySelectorAll('input, select').forEach(function (el) { el.disabled = !isNew; });
+        }
+
+        mode.addEventListener('change', toggleBuildingGroups);
+        toggleBuildingGroups();
+    });
+</script>
 <?php $__env->stopSection(); ?>
 
 <?php echo $__env->make('layouts.admin', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\xampp\htdocs\laravel_kos_patra\resources\views/admin/tambah_kamar.blade.php ENDPATH**/ ?>

@@ -43,12 +43,12 @@
                             'selesai' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                             default => 'bg-rose-50 text-rose-700 border-rose-200',
                         };
-                        $wa = preg_replace('/\D+/', '', (string) $s->no_whatsapp);
+                        $wa = preg_replace('/\D+/', '', (string) $s->no_hp);
                         if (str_starts_with($wa, '0')) { $wa = '62' . substr($wa, 1); }
                     ?>
                     <tr class="hover:bg-gray-50/50 transition">
-                        <td class="p-4 font-semibold text-gray-800"><?php echo e($s->nama_pendaftar); ?></td>
-                        <td class="p-4 text-gray-600"><?php echo e($s->no_whatsapp); ?></td>
+                        <td class="p-4 font-semibold text-gray-800"><?php echo e($s->nama_lengkap); ?></td>
+                        <td class="p-4 text-gray-600"><?php echo e($s->no_hp); ?></td>
                         <td class="p-4 text-gray-600"><?php echo e(date('d M Y', strtotime($s->tanggal_survei))); ?> &bull; <?php echo e(date('H:i', strtotime($s->jam_survei))); ?> WIB</td>
                         <td class="p-4 text-gray-500 max-w-xs truncate" title="<?php echo e($s->catatan); ?>"><?php echo e($s->catatan ?: '-'); ?></td>
                         <td class="p-4">
@@ -58,7 +58,7 @@
                             <div class="flex items-center justify-center gap-2">
                                 <a href="https://wa.me/<?php echo e($wa); ?>" target="_blank" class="text-xs font-bold text-emerald-600 hover:underline">WA</a>
                                 <?php if($s->status === 'pending'): ?>
-                                <form method="POST" action="<?php echo e(route('admin.survei.selesai', $s->id_survei)); ?>" onsubmit="return confirm('Tandai jadwal survei ini selesai?')">
+                                <form method="POST" action="<?php echo e(route('admin.survei.selesai', $s->id_jadwal_survei)); ?>" onsubmit="return confirm('Tandai jadwal survei ini selesai?')">
                                     <?php echo csrf_field(); ?>
                                     <button type="submit" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 transition">Selesai</button>
                                 </form>

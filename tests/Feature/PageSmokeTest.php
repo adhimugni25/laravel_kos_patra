@@ -26,7 +26,7 @@ class PageSmokeTest extends TestCase
         $this->get('/detail-kamar/' . $kamar->id_kamar)->assertOk();
         $this->get('/bantuan')->assertOk();
         $this->get('/about')->assertOk();
-        $this->get('/survei')->assertOk();
+        $this->get('/survei')->assertRedirect('/login');
         $this->get('/login')->assertOk();
         $this->get('/register')->assertOk();
     }
@@ -49,6 +49,7 @@ class PageSmokeTest extends TestCase
 
         $this->get('/dashboard')->assertOk();
         $this->get('/profil')->assertOk();
+        $this->get('/survei')->assertOk();
         $this->get('/jadwal-survei')->assertOk();
         $this->get('/verifikasi-identitas')->assertOk();
         $this->get('/status-sewa')->assertOk();

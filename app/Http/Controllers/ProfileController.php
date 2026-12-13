@@ -110,14 +110,12 @@ class ProfileController extends Controller
 
     public function jadwalSurvei()
     {
-        $survei = DB::table('survei')
+        $survei = DB::table('jadwal_survei')
             ->where('id_user', auth()->id())
-            ->orderBy('tanggal_survei', 'desc')
+            ->orderByDesc('tanggal_survei')
             ->get()
-            ->map(function ($item) {
-                return (array) $item;
-            })
-            ->toArray();
+            ->map(fn ($item) => (array) $item)
+            ->all();
 
         return view('user.jadwal_survei', compact('survei'));
     }
