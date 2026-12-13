@@ -230,6 +230,8 @@ docker volume create kospatra-uploads
 docker run -d --name kospatra-test -p 8090:80 `
   -v kospatra-uploads:/home/uploads `
   -e APP_ENV=local -e APP_DEBUG=true -e APP_URL=http://localhost:8090 `
+  -e APP_KEY="<tempel hasil php artisan key:generate --show>" `
+  -e SESSION_DRIVER=file -e CACHE_STORE=file `
   -e DB_CONNECTION=mysql -e DB_HOST=host.docker.internal -e DB_PORT=3306 `
   -e DB_DATABASE=kos_patra -e DB_USERNAME=root -e DB_PASSWORD= `
   kos-patra:local
@@ -248,6 +250,8 @@ Expected: `probe.txt` terlihat lewat symlink.
 docker rm -f kospatra-test
 docker run -d --name kospatra-test -p 8090:80 -v kospatra-uploads:/home/uploads `
   -e APP_ENV=local -e APP_DEBUG=true -e APP_URL=http://localhost:8090 `
+  -e APP_KEY="<kunci yang sama>" `
+  -e SESSION_DRIVER=file -e CACHE_STORE=file `
   -e DB_CONNECTION=mysql -e DB_HOST=host.docker.internal -e DB_PORT=3306 `
   -e DB_DATABASE=kos_patra -e DB_USERNAME=root -e DB_PASSWORD= `
   kos-patra:local
