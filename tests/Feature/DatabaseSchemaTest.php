@@ -12,11 +12,11 @@ class DatabaseSchemaTest extends TestCase
 
     public function test_master_tables_exist(): void
     {
-        foreach (['users', 'gedung', 'fasilitas', 'kamar'] as $table) {
+        foreach (['users', 'fasilitas', 'kamar'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Tabel {$table} tidak ada.");
         }
 
-        foreach (['kuitansi', 'fasilitas_tambahan_penghuni', 'foto_kamar', 'notifikasi'] as $table) {
+        foreach (['gedung', 'survei', 'kuitansi', 'fasilitas_tambahan_penghuni', 'foto_kamar', 'notifikasi'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "Tabel lama {$table} masih ada.");
         }
     }
@@ -29,18 +29,16 @@ class DatabaseSchemaTest extends TestCase
             'status_pengguna', 'universitas', 'alamat_asal', 'foto_ktp',
             'foto_profil', 'profil_lengkap', 'created_at', 'updated_at',
         ]));
-        $this->assertTrue(Schema::hasColumns('gedung', [
-            'id_gedung', 'kode_gedung', 'nama_gedung', 'jumlah_lantai',
-            'jenis_kelamin', 'kapasitas_total', 'deskripsi',
-        ]));
         $this->assertTrue(Schema::hasColumns('fasilitas', [
             'id_fasilitas', 'nama_fasilitas', 'ada_biaya_tambahan',
             'biaya_tambahan', 'keterangan',
         ]));
         $this->assertTrue(Schema::hasColumns('kamar', [
-            'id_kamar', 'id_gedung', 'lantai', 'nomor_urut', 'kode_kamar',
-            'harga_sewa', 'status', 'catatan_kondisi', 'foto_khusus',
+            'id_kamar', 'kode_gedung', 'nama_gedung', 'jenis_kelamin_gedung',
+            'lantai', 'nomor_urut', 'kode_kamar', 'harga_sewa', 'status',
+            'catatan_kondisi', 'foto_khusus',
         ]));
+        $this->assertFalse(Schema::hasColumn('kamar', 'id_gedung'));
     }
 
     public function test_kamar_status_enum_uses_ditempati(): void
@@ -53,17 +51,20 @@ class DatabaseSchemaTest extends TestCase
 
     public function test_transaction_tables_exist(): void
     {
-        foreach (['survei', 'pemesanan', 'penghuni', 'pembayaran'] as $table) {
+        foreach (['jadwal_survei', 'pemesanan', 'penghuni', 'pembayaran'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Tabel {$table} tidak ada.");
         }
     }
 
     public function test_transaction_tables_have_final_columns(): void
     {
-        $this->assertTrue(Schema::hasColumns('survei', [
-            'id_survei', 'id_user', 'nama_pendaftar', 'no_whatsapp',
-            'tanggal_survei', 'jam_survei', 'catatan', 'status', 'created_at',
+        $this->assertTrue(Schema::hasColumns('jadwal_survei', [
+            'id_jadwal_survei', 'id_user', 'tanggal_survei', 'jam_survei',
+            'catatan', 'status', 'created_at', 'updated_at',
         ]));
+        $this->assertFalse(Schema::hasColumn('jadwal_survei', 'nama_pendaftar'));
+        $this->assertFalse(Schema::hasColumn('jadwal_survei', 'no_whatsapp'));
+
         $this->assertTrue(Schema::hasColumns('pemesanan', [
             'id_pemesanan', 'id_user', 'id_kamar', 'tanggal_pesan', 'tanggal_mulai',
             'lama_sewa', 'status_pemesanan', 'catatan_penyewa', 'catatan_admin',
@@ -92,9 +93,9 @@ class DatabaseSchemaTest extends TestCase
         $this->assertTrue($pembayaran['id_pemesanan']['nullable']);
     }
 
-    public function test_survei_status_enum_is_lowercase(): void
+    public function test_jadwal_survei_status_enum_is_lowercase(): void
     {
-        $type = \DB::selectOne("SHOW COLUMNS FROM survei WHERE Field = 'status'")->Type;
+        $type = \DB::selectOne("SHOW COLUMNS FROM jadwal_survei WHERE Field = 'status'")->Type;
 
         $this->assertStringContainsString("'pending'", $type);
         $this->assertStringNotContainsString("'Pending'", $type);

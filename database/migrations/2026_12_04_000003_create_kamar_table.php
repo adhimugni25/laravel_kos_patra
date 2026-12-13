@@ -10,7 +10,9 @@ return new class extends Migration
     {
         Schema::create('kamar', function (Blueprint $table) {
             $table->increments('id_kamar');
-            $table->unsignedInteger('id_gedung');
+            $table->string('kode_gedung', 10)->index();
+            $table->string('nama_gedung', 50);
+            $table->enum('jenis_kelamin_gedung', ['L', 'P', 'Umum'])->default('Umum');
             $table->tinyInteger('lantai');
             $table->integer('nomor_urut');
             $table->string('kode_kamar', 10)->unique();
@@ -18,9 +20,7 @@ return new class extends Migration
             $table->enum('status', ['tersedia', 'dipesan', 'ditempati', 'maintenance'])->default('tersedia');
             $table->text('catatan_kondisi')->nullable();
             $table->string('foto_khusus', 255)->nullable();
-            $table->foreign('id_gedung')->references('id_gedung')->on('gedung')->cascadeOnUpdate()->restrictOnDelete();
             $table->index('status');
-            $table->index('id_gedung');
         });
     }
 
