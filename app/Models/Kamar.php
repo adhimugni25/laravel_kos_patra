@@ -12,7 +12,9 @@ class Kamar extends Model
 
     protected $fillable = [
         'kode_kamar',
-        'id_gedung',
+        'kode_gedung',
+        'nama_gedung',
+        'jenis_kelamin_gedung',
         'lantai',
         'nomor_urut',
         'status',
@@ -20,11 +22,6 @@ class Kamar extends Model
         'foto_khusus',
         'catatan_kondisi'
     ];
-
-    public function gedung()
-    {
-        return $this->belongsTo(Gedung::class, 'id_gedung', 'id_gedung');
-    }
 
     public function penghuni()
     {
