@@ -32,7 +32,7 @@ foreach ($semua_kamar as $k) {
                 <select name="gedung" class="py-2 px-3 border border-gray-200 rounded-lg text-sm bg-white">
                     <option value="">Semua Gedung</option>
                     @foreach($gedung_list as $g)
-                        <option value="{{ $g->id_gedung }}" {{ (string) $gedung === (string) $g->id_gedung ? 'selected' : '' }}>{{ $g->nama_gedung }}</option>
+                        <option value="{{ $g->kode_gedung }}" {{ (string) $gedung === (string) $g->kode_gedung ? 'selected' : '' }}>{{ $g->nama_gedung }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition">Filter</button>

@@ -27,13 +27,27 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700">Gedung</label>
-            <select name="id_gedung" required class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+            <select name="kode_gedung" required class="w-full mt-1 p-2.5 border border-gray-300 rounded-lg text-sm bg-white">
                 @foreach ($gedung as $g)
-                    <option value="{{ $g->id_gedung }}" {{ (old('id_gedung', $kamar->id_gedung) == $g->id_gedung) ? 'selected' : '' }}>
+                    <option value="{{ $g->kode_gedung }}" {{ (string) old('kode_gedung', $kamar->kode_gedung) === (string) $g->kode_gedung ? 'selected' : '' }}>
                         {{ $g->nama_gedung }} (Blok {{ $g->kode_gedung }})
                     </option>
                 @endforeach
             </select>
+            <p class="text-xs text-gray-500 mt-1">Nama dan aturan gender gedung mengikuti data gedung yang sudah ada.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Nama Gedung</label>
+                <input type="text" readonly value="{{ $kamar->nama_gedung }}"
+                       class="w-full mt-1 p-2.5 border border-gray-200 bg-gray-50 rounded-lg text-sm text-gray-600">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Jenis Kelamin Gedung</label>
+                <input type="text" readonly value="{{ $kamar->jenis_kelamin_gedung }}"
+                       class="w-full mt-1 p-2.5 border border-gray-200 bg-gray-50 rounded-lg text-sm text-gray-600">
+            </div>
         </div>
 
         <div>
