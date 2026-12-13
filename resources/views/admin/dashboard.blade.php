@@ -168,18 +168,18 @@ $sapaan = ($jam >= 5 && $jam < 12) ? 'Selamat Pagi' : (($jam >= 12 && $jam < 15)
                         @if ($survei->count() > 0)
                             @foreach ($survei as $row_survei)
                                 @php
-                                    $inisial_survei = strtoupper(substr($row_survei->nama_pendaftar, 0, 1));
+                                    $inisial_survei = strtoupper(substr($row_survei->nama_lengkap, 0, 1));
                                     $tgl_survei = date('d M Y', strtotime($row_survei->tanggal_survei));
                                     $jam_survei = date('H:i', strtotime($row_survei->jam_survei));
 
-                                    $waSurvei = preg_replace('/\D+/', '', (string) $row_survei->no_whatsapp);
+                                    $waSurvei = preg_replace('/\D+/', '', (string) $row_survei->no_hp);
                                     if (str_starts_with($waSurvei, '0')) {
                                         $waSurvei = '62' . substr($waSurvei, 1);
                                     }
 
                                     $surveiData = [
-                                        'id' => $row_survei->id_survei,
-                                        'nama' => $row_survei->nama_pendaftar,
+                                        'id' => $row_survei->id_jadwal_survei,
+                                        'nama' => $row_survei->nama_lengkap,
                                         'wa' => $waSurvei,
                                         'tanggal' => $tgl_survei,
                                         'jam' => $jam_survei,
@@ -197,7 +197,7 @@ $sapaan = ($jam >= 5 && $jam < 12) ? 'Selamat Pagi' : (($jam >= 12 && $jam < 15)
                                                 {{ $inisial_survei }}
                                             </div>
                                             <div class="flex-1">
-                                                <p class="font-bold text-slate-800 text-sm truncate">{{ $row_survei->nama_pendaftar }}</p>
+                                                <p class="font-bold text-slate-800 text-sm truncate">{{ $row_survei->nama_lengkap }}</p>
                                                 <div class="flex items-center gap-2 mt-1">
                                                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
                                                         <span class="material-symbols-outlined text-[13px]">event</span>

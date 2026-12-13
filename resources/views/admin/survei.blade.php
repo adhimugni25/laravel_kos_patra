@@ -44,12 +44,12 @@
                             'selesai' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                             default => 'bg-rose-50 text-rose-700 border-rose-200',
                         };
-                        $wa = preg_replace('/\D+/', '', (string) $s->no_whatsapp);
+                        $wa = preg_replace('/\D+/', '', (string) $s->no_hp);
                         if (str_starts_with($wa, '0')) { $wa = '62' . substr($wa, 1); }
                     @endphp
                     <tr class="hover:bg-gray-50/50 transition">
-                        <td class="p-4 font-semibold text-gray-800">{{ $s->nama_pendaftar }}</td>
-                        <td class="p-4 text-gray-600">{{ $s->no_whatsapp }}</td>
+                        <td class="p-4 font-semibold text-gray-800">{{ $s->nama_lengkap }}</td>
+                        <td class="p-4 text-gray-600">{{ $s->no_hp }}</td>
                         <td class="p-4 text-gray-600">{{ date('d M Y', strtotime($s->tanggal_survei)) }} &bull; {{ date('H:i', strtotime($s->jam_survei)) }} WIB</td>
                         <td class="p-4 text-gray-500 max-w-xs truncate" title="{{ $s->catatan }}">{{ $s->catatan ?: '-' }}</td>
                         <td class="p-4">
@@ -59,7 +59,7 @@
                             <div class="flex items-center justify-center gap-2">
                                 <a href="https://wa.me/{{ $wa }}" target="_blank" class="text-xs font-bold text-emerald-600 hover:underline">WA</a>
                                 @if($s->status === 'pending')
-                                <form method="POST" action="{{ route('admin.survei.selesai', $s->id_survei) }}" onsubmit="return confirm('Tandai jadwal survei ini selesai?')">
+                                <form method="POST" action="{{ route('admin.survei.selesai', $s->id_jadwal_survei) }}" onsubmit="return confirm('Tandai jadwal survei ini selesai?')">
                                     @csrf
                                     <button type="submit" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 transition">Selesai</button>
                                 </form>

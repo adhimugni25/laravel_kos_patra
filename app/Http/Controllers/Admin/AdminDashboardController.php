@@ -24,10 +24,12 @@ class AdminDashboardController extends Controller
             ->get();
 
         // Ambil lebih dari 5 agar modal tetap bisa dibuka untuk daftar terbaru.
-        $survei = DB::table('survei')
-            ->where('status', 'pending')
-            ->orderByDesc('created_at')
+        $survei = DB::table('jadwal_survei as s')
+            ->join('users as u', 's.id_user', '=', 'u.id_user')
+            ->where('s.status', 'pending')
+            ->orderByDesc('s.created_at')
             ->limit(20)
+            ->select('s.*', 'u.nama_lengkap', 'u.no_hp')
             ->get();
 
         $tahun_berjalan = date('Y');
@@ -60,17 +62,19 @@ class AdminDashboardController extends Controller
         $q      = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');
 
-        $survei = DB::table('survei')
+        $survei = DB::table('jadwal_survei as s')
+            ->join('users as u', 's.id_user', '=', 'u.id_user')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($w) use ($q) {
-                    $w->where('nama_pendaftar', 'like', '%' . $q . '%')
-                        ->orWhere('no_whatsapp', 'like', '%' . $q . '%');
+                    $w->where('u.nama_lengkap', 'like', '%' . $q . '%')
+                        ->orWhere('u.no_hp', 'like', '%' . $q . '%');
                 });
             })
             ->when(in_array($status, ['pending', 'selesai', 'batal'], true), function ($query) use ($status) {
-                $query->where('status', $status);
+                $query->where('s.status', $status);
             })
-            ->orderByDesc('created_at')
+            ->orderByDesc('s.created_at')
+            ->select('s.*', 'u.nama_lengkap', 'u.no_hp')
             ->paginate(15)
             ->withQueryString();
 
@@ -79,10 +83,10 @@ class AdminDashboardController extends Controller
 
     public function selesaiSurvei($id)
     {
-        $updated = DB::table('survei')
-            ->where('id_survei', (int) $id)
+        $updated = DB::table('jadwal_survei')
+            ->where('id_jadwal_survei', (int) $id)
             ->where('status', 'pending')
-            ->update(['status' => 'selesai']);
+            ->update(['status' => 'selesai', 'updated_at' => now()]);
 
         if (!$updated) {
             return back()->with('error', 'Jadwal survei tidak ditemukan atau sudah diproses.');
